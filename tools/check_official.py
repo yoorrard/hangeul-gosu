@@ -27,13 +27,17 @@ def level(l):
 
 
 print('== 항목 기호의 차례(1. → 가. → 1) → 가) → (1) → (가) → ① → ㉮) ==')
-n1, prev = 0, None
+n1, prev, q1 = 0, None, ''
 for l in lines:
     if l.lstrip()[:1] in '▦◇◈†':      # 표·도형·캡션·각주 안은 따로 센다
         prev = None; continue
     lv = level(l)
     if lv is None:
         continue
+    if lv == 7 and prev == 1 and re.search(r'\?$|\[[^\]]{2,4}형\]', q1):      # 평가지의 물음 아래 선택지(①~⑤)는 항목 차례가 아니다
+        prev = lv; continue
+    if lv == 1:
+        q1 = l.strip()
     if prev is not None and lv > prev + 1:
         n1 += 1; print(f'  {NAME[prev]} 아래에 {NAME[lv]}: 사이의 {NAME[prev + 1]} 단계를 건너뜀 | {l.strip()[:40]}')
     prev = lv

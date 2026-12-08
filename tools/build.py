@@ -119,7 +119,9 @@ def build(spec, out, base=None):
     Book = _book_cls()
     base = base or os.getcwd()
     _BASE[0] = base
-    kw = {k: spec[k] for k in ('preset', 'running_head', 'page_number', 'overrides', 'tabs') if k in spec}
+    kw = {k: spec[k] for k in ('preset', 'running_head', 'page_number', 'overrides', 'tabs', 'fonts') if k in spec}
+    if spec.get('margins'):
+        kw['margins'] = tuple(spec['margins'])
     if spec.get('theme'):
         kw['theme'] = spec['theme'] if isinstance(spec['theme'], str) else tuple(spec['theme'])
     if spec.get('images'):

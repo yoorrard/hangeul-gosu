@@ -43,11 +43,14 @@ python3 tools/build.py --parts                         # 부품과 인자(docs/p
 
 | 열쇠 | 뜻 |
 |---|---|
-| `preset` | `formal`(계획서·공문서), `refined`(보고서), `casual`(가정통신문·소식지·행사 안내), `plain`(꾸밈 없이), `report-box`·`report-band`(표지 없는 개조식 보고서, 아래 '개조식 보고서') |
+| `preset` | `formal`(계획서·공문서), `refined`(보고서), `casual`(가정통신문·소식지·행사 안내), `plain`(꾸밈 없이), `report-box`·`report-band`(표지 없는 개조식 보고서, 아래 '개조식 보고서'), `school`(활동지·형성평가지) |
 | `running_head` | 쪽 위 머리말 |
 | `page_number` | 쪽 번호(기본 true) |
 | `images` | 그림 자리 폴더. 설계서 파일 기준 상대 경로 |
 | `art_direction` | 문서 전체 그림 방향(외부 이미지 생성 주문 글에 들어간다) |
+| `margins` | 쪽 여백 [위, 아래, 왼쪽, 오른쪽] mm(정하지 않으면 프리셋 값) |
+| `fonts` | 글꼴 짝 이름(`basic` 등, docs/engine.md) |
+| `kind` | 점검 말투: `letter`(안내문·학습지) 또는 `plan`(계획서·보고서) |
 | `blocks` | 차례대로 부를 부품 |
 
 ## 블록
@@ -141,4 +144,13 @@ python3 tools/build.py spec.json out.hwpx --fit --check --json-result out.result
 cover → toc → page 1: chapter Ⅰ(evidence, para, table, callout, outline) → page 2: chapter Ⅱ(outline, acronym, table, compare)
 → page 3: chapter Ⅲ(table corner/unit, likert, swot) → page 4~5: chapter Ⅳ(system, keyvalue, flow, timeline, org, table)
 → page 6~7: chapter Ⅴ(task, outline, table, cycle, steps, gantt) → page 8: chapter Ⅵ·Ⅶ(table, icon_cards, table total, references)
+```
+
+활동지(학습지)와 형성평가지는 `"preset": "school"`로 짠다(견본 `samples/spec_worksheet.json`, `spec_formative.json`, 부품은 [`docs/parts.md`](parts.md) '학습지').
+
+```text
+활동지: sheet_head → goal → step_head 1 → step_band → (poem, mini_head, rule_table, tag_box, question + write_area)
+        → step_head 2(새 쪽) → … → step_head 3(새 쪽) → … → self_check
+형성평가지: sheet_head → line(안내) → columns 2 → question(선택형, choices) … → column_break → question(단답형·서술형) …
+          → line(수고했습니다.) → key_title(새 쪽, 한 단) → para(근거·배점) → mini_head(갈래, mark="") → answer_key …
 ```

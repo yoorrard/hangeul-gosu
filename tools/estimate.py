@@ -160,6 +160,11 @@ def main():
     if not a or a[0] in ('-h', '--help'):
         sys.exit(__doc__)
     H, pages, kinds = estimate(a[0])
+    try:      # 활동마다 새 쪽에서 시작하는 학습지(엔진의 step_head·key_title): 쪽 아래가 비는 것은 쓰는 자리라 알리지 않는다
+        import json
+        loose = bool(json.load(open(a[0] + '.heads.json', encoding='utf8')).get('loose'))
+    except Exception:
+        loose = False
     out = []
     flag = False
     for i, (v, kd) in enumerate(zip(pages, kinds), 1):
@@ -172,6 +177,8 @@ def main():
             note, flag = '(넘칠 수 있음)', True
         elif r >= 97 and i < len(pages):
             note, flag = '(넘칠 수 있음: 다음 쪽이 억지 쪽 나눔이라 넘치면 그 쪽이 거의 빈다)', True
+        elif loose and r < 97:
+            pass
         elif r < 75 and i < len(pages):
             note, flag = '(많이 빔)', True      # 다음 쪽이 억지로 나뉜 쪽: 쪽 나눔을 빼거나 내용을 더한다
         elif r < 85 and i < len(pages):

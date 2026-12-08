@@ -443,6 +443,73 @@ try:
 except ImportError:
     pass
 
+print('4-2. 학습지(활동지·형성평가지)')
+from lxml import etree as _et
+_NS = {'hp': 'http://www.hancom.co.kr/hwpml/2011/paragraph', 'hh': 'http://www.hancom.co.kr/hwpml/2011/head', 'hc': 'http://www.hancom.co.kr/hwpml/2011/core'}
+
+
+def _school(path):
+    """(본문 나무, 테두리 번호 → {변: (종류, 굵기), fill: 바탕색})"""
+    z = _zf.ZipFile(path)
+    sec, hd = _et.fromstring(z.read('Contents/section0.xml')), _et.fromstring(z.read('Contents/header.xml'))
+    bfs = {}
+    for b in hd.iterfind('.//hh:borderFill', _NS):
+        e = {s: (b.find('hh:' + s + 'Border', _NS).get('type'), b.find('hh:' + s + 'Border', _NS).get('width')) for s in ('left', 'right', 'top', 'bottom')}
+        w = b.find('.//hc:winBrush', _NS)
+        e['fill'] = w.get('faceColor') if w is not None else None
+        bfs[b.get('id')] = e
+    return sec, bfs
+
+
+def _areas(sec, bfs):
+    """쓰는 자리: 칸이 하나뿐인 열의 빈 표. 모두 바탕 없이 위아래 굵은 선(0.5mm)만 있으면 그 수를, 아니면 -1."""
+    n = 0
+    for t in sec.iter('{%s}tbl' % _NS['hp']):
+        tcs = t.findall('.//hp:tc', _NS)
+        if t.get('colCnt') != '1' or any(''.join(x.itertext()).strip() for x in tcs):
+            continue
+        a, z_ = bfs[tcs[0].get('borderFillIDRef')], bfs[tcs[-1].get('borderFillIDRef')]
+        ok = all(bfs[c.get('borderFillIDRef')]['fill'] is None and bfs[c.get('borderFillIDRef')]['left'][0] == 'NONE' and c.get('header') == '0' for c in tcs)
+        if not (ok and a['top'] == ('SOLID', '0.5 mm') and z_['bottom'] == ('SOLID', '0.5 mm')):
+            return -1
+        n += 1
+    return n
+
+
+_sch = {}
+for name, script in (('worksheet', 'make_worksheet.py'), ('formative', 'make_formative.py')):
+    out = os.path.join(tmp, f'{name}.hwpx')
+    o, rc = run(S(script), out)
+    check(f'학습지 견본 {script}', rc == 0 and os.path.exists(out), o[-300:])
+    if rc:
+        continue
+    _sch[name] = out
+    o, rc = run(T('lint_hwpx.py'), out); check(f'학습지 구조 {name}.hwpx', o.endswith('OK'), o[-300:])
+    o, rc = run(T('check_design.py'), out); check(f'학습지 디자인 {name}.hwpx', rc == 0 and last_num(o, '고칠 것') == 0, o[-300:])
+    o, rc = run(T('build.py'), S(f'spec_{name}.json'), os.path.join(tmp, f'spec_{name}.hwpx'), '--check')
+    check(f'학습지 JSON 설계서 spec_{name}.json: 만들고 점검(고칠 것 0, 쪽 어림이 활동 쪽 아래 빈 곳을 탓하지 않음)', rc == 0 and '고칠 것 0' in o, o[-400:])
+if 'formative' in _sch:
+    _sec, _bfs = _school(_sch['formative'])
+    _ps = [p for p in _sec.iter('{%s}p' % _NS['hp'])]
+    _txt = lambda p: ''.join(t.text or '' for t in p.iterfind('hp:run/hp:t', _NS))
+    _ch = [p for p in _ps if _txt(p)[:1] and _txt(p)[:1] in '①②③④⑤']
+    check('형성평가: 선택지는 한 줄에 하나(문단 25개, 문단 안 줄 바꿈 없음)', len(_ch) == 25 and not any(p.find('.//hp:lineBreak', _NS) is not None for p in _ch), str(len(_ch)))
+    _cp = _sec.find('.//hp:colPr[@colCount="2"]', _NS)
+    check('형성평가: 두 단, 사이 세로선', _cp is not None and _cp.find('hp:colLine', _NS) is not None)
+    check('형성평가: 답 칸 5개가 머리 줄이 아닌 위아래 굵은 선 칸', _areas(_sec, _bfs) == 5, str(_areas(_sec, _bfs)))
+    _kp = [p for p in _ps if p.get('pageBreak') == '1']
+    check('형성평가: 정답 및 해설은 새 쪽, 한 단', len(_kp) == 1 and '정답 및 해설' in _txt(_kp[0]) and _kp[0].find('.//hp:colPr[@colCount="1"]', _NS) is not None)
+if 'worksheet' in _sch:
+    _sec, _bfs = _school(_sch['worksheet'])
+    _kp = [p for p in _sec.iter('{%s}p' % _NS['hp']) if p.get('pageBreak') == '1']
+    check('활동지: 둘째·셋째 큰 활동은 새 쪽에서', len(_kp) == 2 and all(p.find('.//hp:tbl', _NS) is not None for p in _kp), str(len(_kp)))
+    check('활동지: 쓰는 자리 7개가 위아래 굵은 선 칸', _areas(_sec, _bfs) == 7, str(_areas(_sec, _bfs)))
+    _pn = _sec.find('.//hp:pageNum', _NS)
+    check('활동지: 머리말과 숫자만 쓴 쪽 번호', _pn is not None and _pn.get('sideChar') == '' and _sec.find('.//hp:header', _NS) is not None)
+o, rc = run(T('build.py'), '--parts')
+check('부품 목록에 학습지 부품', all(f'\n{n}(' in '\n' + o for n in ('sheet_head', 'goal', 'step_head', 'step_band', 'mini_head', 'tag_box', 'poem', 'rule_table',
+                                                                     'write_area', 'question', 'self_check', 'key_title', 'answer_key')), o[:200])
+
 if '--render' in sys.argv:
     print('5. 렌더러')
     www = os.environ.get('RHWP_WWW', T('rhwp_www'))
@@ -469,6 +536,9 @@ if '--render' in sys.argv:
         rd = os.path.join(tmp, 'rb')
         o, rc = run(T('render.py'), os.path.join(tmp, 'fit', 'letter.hwpx'), rd, env={'PNG': '1'})
         o, rc = run(T('check_blank.py'), rd); check('빈 자리 점검이 돈다', '빈 자리 점검' in o, o[-200:])
+        for name, n in (('worksheet', 3), ('formative', 2)):
+            if name in _sch:
+                o, rc = run(T('render.py'), _sch[name], os.path.join(tmp, 'r' + name)); check(f'학습지 견본 {name}: {n}쪽', f'pages {n}' in o, o[-200:])
 
 shutil.rmtree(tmp, ignore_errors=True)
 print(f'\n{sum(res)}/{len(res)} 통과' + ('' if all(res) else ' · 실패한 항목을 고친 뒤 다시 돌린다'))

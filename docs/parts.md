@@ -194,6 +194,39 @@
 - `spot_text(art, title, text, side='right', w=34.0, bullets=None, size=None)`  
   삽화와 글을 나란히. art: ('spot', 아이콘 이름) | ('scene', 장면 이름) | 그림 파일 | 그림 자리 이름.
 
+## 학습지(활동지·형성평가지, engine/school.py)
+
+`Book(preset='school')`과 함께 쓴다(한컴 윤고딕, 남색·파랑, 여백 위아래 9mm·좌우 12mm, 쪽 번호는 숫자만). 견본은 `samples/make_worksheet.py`, `make_formative.py`, 설계서는 `samples/spec_worksheet.json`, `spec_formative.json`.
+
+- `sheet_head(kind, title, subtitle='', fields=('학년', '반', '번호', '이름'), kind_w=44.0)`  
+  학습지 머리: 짙은 칸(과목 갈래, '국어 활동지'·'국어 형성평가') + 파란 칸(제목과 아래 한 줄 부제) + 학년·반·번호·이름 칸(값 칸은 옅은 바탕). fields=None이면 이름 칸 줄을 뺀다.
+- `goal(text, label='학습 목표')`  
+  학습 목표 띠: 옅은 바탕에 파란 이름표 + 한 문장.
+- `tag_box(label, text, size=None)`  
+  옅은 바탕 상자에 파란 이름표('예시', '단어 상자', '쓰기 전에 생각해 보기', '교사용') + 글. text를 목록으로 주면 '· '를 붙여 한 줄에 하나씩.
+- `step_head(num, title, subtitle='', page_break=None)`  
+  큰 활동 머리: 위 굵은 남색 선, 큰 번호 칸 + 옅은 칸(큰 제목, 파란 부제). 둘째 활동부터 새 쪽에서 시작한다(page_break로 바꾼다). 활동마다 새 쪽인 문서는 쪽 어림이 쪽 아래 빈 곳을 '많이 빔'으로 치지 않는다.
+- `step_band(label, title='')`  
+  작은 단계 띠: 본문 너비 파란 띠에 흰 글('1단계   함께 읽기').
+- `mini_head(text, mark='▣', prev=None)`  
+  작은 제목. mark=''이면 기호 없이(정답 쪽의 '5지선다'·'단답형'·'서술형').
+- `poem(stanzas, title='', note='', size=11.5)`  
+  시 전문: 가운데 정렬, 연 사이 빈 줄. stanzas = [[행, …], …] 또는 연을 빈 줄로 나눈 글. title: 위 출처 줄('「진달래꽃」 김소월'), note: 아래 ※ 줄.
+- `rule_table(header, rows, cols=None, aligns=None, size=None, row_h=7.0)`  
+  가로선만 있는 표(낱말 뜻): 머리 위 굵은 선, 줄 사이 옅은 선, 맨 아래 굵은 선. 세로선·바탕 없음.
+- `question(num, text, kind=None, choices=None, lines=None, h=None, ruled=None, size=None)`  
+  물음 'N. [유형] 물음'. choices: 선택지 목록(①②③…을 붙여 한 줄에 하나, 아래 한 줄 띄움). kind가 '단답형'이면 1줄, '서술형'이면 2줄 답 칸(가운데 옅은 선)을 저절로 단다. lines·h를 주면 그 높이의 쓰는 자리. num=None이면 번호 없이, '▣'처럼 숫자가 아니면 그 기호를 앞에.
+- `write_area(lines=1, h=None, ruled=False, nxt=6.5)`  
+  쓰는 자리: 위아래 굵은 선 사이 빈 곳(머리 줄·바탕 없음). 높이는 답 길이에 맞춘다: 1줄 14mm, 2\~3문장 18\~22mm, 5줄 넘으면 줄당 10mm. ruled=True면 12mm 칸마다 옅은 선.
+- `self_check(items, scale=('잘함', '보통', '노력'), head='점검 항목')`  
+  자기 점검 표: 점검 항목 + 잘함·보통·노력 칸(옅은 바탕).
+- `key_title(title='정답 및 해설 (교사용)', note='이 쪽은 교사용 정답해설지입니다. 학생용으로 인쇄하지 마세요.', label='교사용', page_break=True)`  
+  정답·해설 쪽의 시작: 새 쪽(두 단이면 한 단으로), 큰 제목, 교사용 알림 상자.
+- `answer_key(num, answer='', why='', model='', points='')`  
+  정답 한 문항: 'N번: 정답 ②' + '해설: …'. 서술형은 model(모범 답안), points(채점 포인트).
+
+두 단 물음은 `columns(2)` → 선택형 물음들 → `column_break()` → 단답형·서술형 물음들, 끝맺음은 `line('수고했습니다.', align='CENTER')`. 정답 쪽의 근거·배점 줄은 `para`.
+
 ## 그림
 
 - `photo(path, w, h=None, caption='', shape='round', align='CENTER', border=None, shadow=0.0, duotone=None)`  
