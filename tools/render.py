@@ -6,6 +6,7 @@ python3 render.py file.hwpx outdir
 GOSU_RENDER_CMD: 크롬 대신 쪽 그림을 그리는 다른 명령(JSON 배열, 예: ["node", "render.mjs"], 또는 {"cmd": [...], "env": {"이름": "값"}}). 셸 없이 <명령> <hwpx> <outdir>로 부르고,
 그 명령은 'pages N'을 찍고 outdir에 r00.svg, r01.svg …를 쓴다. PNG=1이면 PNG는 여기서 resvg-py로 만든다(크롬·playwright가 필요 없다)."""
 import sys, os, json, asyncio, shutil, subprocess, time
+import utf8io; utf8io.stdio()      # 윈도 기본 코드 페이지(cp949)에서도 한글 출력이 깨지지 않게
 
 
 def _external(raw, src, out, www):
@@ -69,7 +70,6 @@ if os.environ.get('GOSU_RENDER_CMD'):
     if _msg: sys.exit('쪽 그림을 만들지 못했습니다. ' + _msg)
     sys.exit(0)
 from playwright.async_api import async_playwright
-import utf8io; utf8io.stdio()      # 윈도 기본 코드 페이지(cp949)에서도 한글 출력이 깨지지 않게
 src, out = sys.argv[1], sys.argv[2]
 www = os.environ.get('RHWP_WWW', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'rhwp_www'))
 DOCN = 'doc.hwpx' if os.environ.get('RHWP_PORT', '8765') == '8765' else f"doc-{os.environ['RHWP_PORT']}.hwpx"      # 렌더러를 함께 돌릴 때 서로 다른 파일
