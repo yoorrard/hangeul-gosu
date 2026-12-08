@@ -126,8 +126,9 @@ def check():
         has_pw = True
     except Exception:
         has_pw = False
-    say('쪽 채움 렌더러: ' + ('있음' if (has_r and has_pw) else '없음(없어도 문서는 만들어지고, 쪽 끝은 한글에서 확인)'))
-    if not (has_r and has_pw):
+    has_cmd = bool(os.environ.get('GOSU_RENDER_CMD'))      # 다른 쪽 그리기 명령(refs/external-tools.md)
+    say('쪽 채움 렌더러: ' + ('있음(GOSU_RENDER_CMD)' if has_cmd else '있음' if (has_r and has_pw) else '없음(없어도 문서는 만들어지고, 쪽 끝은 한글에서 확인)'))
+    if not (has_cmd or (has_r and has_pw)):
         todo.append('쪽을 아래까지 자동으로 채우려면: bash tools/setup_renderer.sh')
     say('')
     if todo:

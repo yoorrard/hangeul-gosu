@@ -119,7 +119,7 @@ if cfg.get('criteria'):
     log.append('##### 심사 기준 대응\n' + '\n'.join(f'  {"빠짐: " + ", ".join(l) if l else "있음"} | {n}' for n, l in res) + '\n')
 # 11. 쪽수·꼬리 줄(렌더러)
 www = os.environ.get('RHWP_WWW', os.path.join(HERE, 'rhwp_www'))
-if '--no-render' in sys.argv or not os.path.exists(os.path.join(www, 'rhwp.js')):
+if '--no-render' in sys.argv or not (os.environ.get('GOSU_RENDER_CMD') or os.path.exists(os.path.join(www, 'rhwp.js'))):      # GOSU_RENDER_CMD: 다른 쪽 그리기 명령
     o, rc = run('estimate.py', src)
     nb = o.count('넘칠 수 있음') + o.count('아래가 빔')
     nf = o.count('많이 빔')

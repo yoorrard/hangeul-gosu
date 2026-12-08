@@ -86,7 +86,7 @@ b.photo('photos/class.jpg', 80, 55, caption='아침 독서 시간')             
 ## 쪽 채움과 차례
 
 ```bash
-bash tools/setup_renderer.sh                                 # 처음 한 번: 렌더러(rhwp) 준비
+bash tools/setup_renderer.sh                                 # 처음 한 번: 렌더러(rhwp) 준비(크롬 대신 다른 명령을 쓰려면 GOSU_RENDER_CMD(JSON 배열, 또는 cmd·env를 담은 객체), refs/external-tools.md)
 python3 tools/autofit.py build.py out/plan.hwpx --tails      # 쪽을 채우고 꼬리 줄을 정리한다
 python3 tools/toc.py build.py out/plan.hwpx                  # 차례의 쪽 번호를 채운다(쪽 채움 뒤에)
 ```

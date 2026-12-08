@@ -366,6 +366,45 @@ json.dump({'max_pages': 10, 'locked': 'locked.txt', 'required': ['운영 개요'
 o, rc = run(T('check_all.py'), rep, cfg, '--no-render')
 check('한 번에 점검: 고칠 것 0, 빠진 심사 기준 1', '고칠 것 0' in o and '대응이 빈 기준: 없는 기준' in o, o[-400:])
 
+print('4-2. 다른 쪽 그리기 명령(GOSU_RENDER_CMD)')
+_fake = os.path.join(tmp, 'fake_render.py')      # 크롬 없이 쪽 그림(SVG)만 내는 명령의 흉내: 'pages N'을 찍고 r00.svg …를 쓴다
+open(_fake, 'w', encoding='utf8').write(
+    'import sys, os\nos.makedirs(sys.argv[2], exist_ok=True)\n'
+    'for i in range(2):\n'
+    '    open(os.path.join(sys.argv[2], "r%02d.svg" % i), "w", encoding="utf8").write(\'<svg xmlns="http://www.w3.org/2000/svg" width="200" height="283">'
+    '<rect x="20" y="20" width="160" height="40" fill="#2C4A6E"/></svg>\')\n'
+    'print("pages", 2)\n')
+_cmd = json.dumps([sys.executable, _fake])
+_rd = os.path.join(tmp, 'ext r')      # 빈칸이 든 경로도 셸 없이 넘긴다
+o, rc = run(T('render.py'), files[0], _rd, env={'GOSU_RENDER_CMD': _cmd, 'PNG': '1'})
+check('다른 명령으로 쪽 그림: pages 2, r00.svg·r01.svg와 PNG', rc == 0 and 'pages 2' in o and all(os.path.exists(os.path.join(_rd, f'r0{i}.{e}')) for i in (0, 1) for e in ('svg', 'png')),
+      f'{rc} {o[-300:]}')
+o, rc = run(T('render.py'), files[0], os.path.join(tmp, 'ext_bad'), env={'GOSU_RENDER_CMD': '[나쁜 JSON'})
+check('GOSU_RENDER_CMD가 JSON 배열이 아니면 알리고 멈춤', rc != 0 and 'GOSU_RENDER_CMD' in o and 'Traceback' not in o, f'{rc} {o[-300:]}')
+_envchk = os.path.join(tmp, 'env_render.py')      # 객체 꼴: env가 그 명령에 닿는지 본다. 앞에 빈 줄을 찍는다(Windows의 Electron처럼)
+open(_envchk, 'w', encoding='utf8').write(
+    'import sys, os\nos.makedirs(sys.argv[2], exist_ok=True)\n'
+    'if os.environ.get("GOSU_T_ENV") != "ok": sys.exit(5)\n'
+    'open(os.path.join(sys.argv[2], "r00.svg"), "w", encoding="utf8").write(\'<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>\')\n'
+    'sys.stdout.write("\\r\\n\\npages 1\\r\\n")\n')
+o, rc = run(T('render.py'), files[0], os.path.join(tmp, 'ext_env'), env={'GOSU_RENDER_CMD': json.dumps({'cmd': [sys.executable, _envchk], 'env': {'GOSU_T_ENV': 'ok'}})})
+check('객체 꼴 {"cmd", "env"}: env가 그 명령에 닿고, 빈 줄 뒤의 pages 1을 읽음', rc == 0 and 'pages 1' in o, f'{rc} {o[-300:]}')
+o, rc = run(T('render.py'), files[0], os.path.join(tmp, 'ext_noenv'), env={'GOSU_RENDER_CMD': json.dumps([sys.executable, _envchk])})
+check('env를 주지 않으면 그 명령에 닿지 않음(배열 꼴)', rc != 0 and '쪽 그림을 만들지 못했습니다' in o, f'{rc} {o[-300:]}')
+for _why, _bad in (('cmd가 빔', {'cmd': []}), ('env 값이 문자열이 아님', {'cmd': [sys.executable, _envchk], 'env': {'GOSU_T_ENV': 1}}),
+                   ('cmd 없음', {'env': {'A': 'b'}}), ('cmd가 배열이 아님', {'cmd': 'python', 'env': {}})):
+    o, rc = run(T('render.py'), files[0], os.path.join(tmp, 'ext_badobj'), env={'GOSU_RENDER_CMD': json.dumps(_bad)})
+    check(f'나쁜 객체 꼴({_why})이면 알리고 멈춤', rc != 0 and '쪽 그림을 만들지 못했습니다' in o and 'Traceback' not in o, f'{rc} {o[-300:]}')
+_failcmd = json.dumps([sys.executable, '-c', 'import sys; sys.exit(3)'])
+o, rc = run(T('render.py'), files[0], os.path.join(tmp, 'ext_fail'), env={'GOSU_RENDER_CMD': _failcmd})
+check('다른 명령이 실패하면 알리고 멈춤', rc != 0 and '쪽 그림' in o and 'Traceback' not in o, f'{rc} {o[-300:]}')
+_af = os.path.join(tmp, 'nofit', 'paged.hwpx')
+o, rc = run(T('autofit.py'), S('make_paged.py'), _af, '--tails', env={'GOSU_RENDER_CMD': _failcmd})
+check('렌더러가 실패해도 쪽 채움만 건너뛰고 문서는 만듦(autofit)', rc == 0 and os.path.exists(_af) and '쪽 채움을 건너' in o and 'Traceback' not in o, f'{rc} {o[-300:]}')
+_pp = os.path.join(tmp, 'nofit', 'preview.pdf')
+o, rc = run(T('preview_pdf.py'), files[0], _pp, env={'GOSU_RENDER_CMD': _cmd})
+check('다른 명령의 쪽 그림으로 미리 보기 PDF', rc == 0 and os.path.exists(_pp), f'{rc} {o[-300:]}')
+
 sys.path.insert(0, T()); import make_bundle as _mb
 _bf = _mb.files()
 check('배포 묶음: SKILL.md 있음, 플러그인 설정·README 그림 없음(Claude 앱이 받는 꼴)', 'SKILL.md' in _bf and not any(f.startswith(('.claude-plugin/', 'docs/images/')) for f in _bf),
@@ -381,7 +420,7 @@ except ImportError:
 if '--render' in sys.argv:
     print('5. 렌더러')
     www = os.environ.get('RHWP_WWW', T('rhwp_www'))
-    if not os.path.exists(os.path.join(www, 'rhwp.js')):
+    if not (os.environ.get('GOSU_RENDER_CMD') or os.path.exists(os.path.join(www, 'rhwp.js'))):
         check('렌더러 준비(bash tools/setup_renderer.sh)', False, 'rhwp.js 없음')
     else:
         o, rc = run(T('render.py'), files[0], os.path.join(tmp, 'r')); check('견본 그리기', bool(re.search(r'pages \d+', o)), o[-200:])

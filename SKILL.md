@@ -60,7 +60,7 @@ description: 한글(HWPX) 문서(보고서·계획서·제안서·공문·보도
 
 ## 준비(처음 한 번)
 
-엔진은 파이썬 3.10 이상과 꾸러미 몇 개(Pillow, lxml, resvg-py, qrcode, numpy, olefile, pypdf, xlrd, python-hwpx)를 쓴다. `python3 -c "import lxml, PIL, resvg_py"`가 실패하면 이 스킬 폴더에서 `pip install -r requirements.txt`를 돌린다. 인터넷이 막힌 코드 실행 환경(ChatGPT 등)에서는 오프라인 묶음 폴더에서 `pip install --no-index --find-links wheels resvg-py qrcode olefile pypdf xlrd python-hwpx`(Pillow·lxml·numpy는 그런 곳에 이미 있다). 쪽을 아래까지 자동으로 채우는 렌더러는 셸과 인터넷이 있는 곳에서 `bash tools/setup_renderer.sh`로 한 번 준비한다(없으면 쪽 채움을 건너뛰고 한글에서 확인하라고 알린다).
+엔진은 파이썬 3.10 이상과 꾸러미 몇 개(Pillow, lxml, resvg-py, qrcode, numpy, olefile, pypdf, xlrd, python-hwpx)를 쓴다. `python3 -c "import lxml, PIL, resvg_py"`가 실패하면 이 스킬 폴더에서 `pip install -r requirements.txt`를 돌린다. 인터넷이 막힌 코드 실행 환경(ChatGPT 등)에서는 오프라인 묶음 폴더에서 `pip install --no-index --find-links wheels resvg-py qrcode olefile pypdf xlrd python-hwpx`(Pillow·lxml·numpy는 그런 곳에 이미 있다). 쪽을 아래까지 자동으로 채우는 렌더러는 셸과 인터넷이 있는 곳에서 `bash tools/setup_renderer.sh`로 한 번 준비한다(없으면 쪽 채움을 건너뛰고 한글에서 확인하라고 알린다). 환경 변수 `GOSU_RENDER_CMD`(JSON 배열, 또는 `{"cmd": [...], "env": {...}}`)가 있으면 크롬 대신 그 명령으로 쪽을 그린다(`refs/external-tools.md`).
 
 ## 작업 순서
 

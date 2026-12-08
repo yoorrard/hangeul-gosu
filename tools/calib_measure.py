@@ -3,10 +3,11 @@
 python3 tools/calib_measure.py out/calib.hwpx   → out/calib.hwpx.rhwp.json"""
 import sys, os, re, json, glob
 import utf8io; utf8io.stdio()      # 윈도 기본 코드 페이지(cp949)에서도 한글 출력이 깨지지 않게
-import utf8io; utf8io.stdio()      # 윈도 기본 코드 페이지(cp949)에서도 한글 출력이 깨지지 않게
 HERE = os.path.dirname(os.path.abspath(__file__))
 src = os.path.abspath(sys.argv[1]); d = src + '.render'
-utf8io.run([sys.executable, os.path.join(HERE, 'render.py'), src, d])
+r = utf8io.run([sys.executable, os.path.join(HERE, 'render.py'), src, d])
+if not glob.glob(os.path.join(d, 'r*.svg')):
+    sys.exit('렌더러가 쪽 그림을 만들지 못했습니다. refs/external-tools.md의 렌더러 준비를 확인하세요.\n' + (r.stdout + r.stderr)[-600:])
 PX = 3.7795
 parts = json.load(open(src + '.parts.json', encoding='utf8'))
 bars = []

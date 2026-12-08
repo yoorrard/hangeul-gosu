@@ -57,8 +57,12 @@ def build(stress=1.0, tag=''):
     shutil.rmtree(d, ignore_errors=True)
     r = utf8io.run([sys.executable, os.path.join(HERE, 'render.py'), out, d])
     if not glob.glob(os.path.join(d, 'r*.svg')):
-        sys.exit('렌더러가 쪽 그림을 만들지 못했습니다. refs/external-tools.md의 렌더러 준비를 확인하세요.\n' + r.stdout[-300:] + r.stderr[-600:])
+        raise NoRender((r.stdout[-300:] + r.stderr[-600:]).strip())
     return out, d
+
+
+class NoRender(Exception):
+    """렌더러가 쪽 그림을 만들지 못함. 쪽 채움은 건너뛰고 문서는 채움 없이 남긴다."""
 
 
 def pages(hwpx, d):
@@ -244,10 +248,16 @@ def fix_tails():
 
 if __name__ == '__main__':
     utf8io.stdio()
-    if not A.no_fit: fit()
-    stuck = fix_tails() if A.tails else []
-    if A.tails and not A.no_fit: fit()      # 자간을 바꾸면 줄 수가 달라질 수 있어 한 번 더 맞춘다
-    build(1.0)
+    try:
+        if not A.no_fit: fit()
+        stuck = fix_tails() if A.tails else []
+        if A.tails and not A.no_fit: fit()      # 자간을 바꾸면 줄 수가 달라질 수 있어 한 번 더 맞춘다
+        build(1.0)
+    except NoRender as e:      # 렌더러가 없거나 실패: 문서는 지금 상태 그대로 두고(build가 그리기 전에 만든다) 쪽 채움만 건너뛴다
+        print('렌더러가 쪽 그림을 만들지 못해 쪽 채움을 건너뜁니다. 문서는 채움 없이 만들었습니다:', OUT)
+        print('  렌더러 준비는 refs/external-tools.md(bash tools/setup_renderer.sh 또는 GOSU_RENDER_CMD). 쪽 끝은 한글에서 확인하세요.')
+        if str(e): print('  ' + str(e).replace('\n', '\n  '))
+        sys.exit(0)
     for pg, txt, r in sorted(stuck):
         print(f'  자간으로 풀리지 않은 꼬리 줄: {pg}쪽 …{txt} (글자 너비 x{r}) → 구절 줄 나눔, 칸 너비, 문장 길이로 고친다')
     print('끝. 상태:', FIT, TIGHT, '| 한글에서 쪽수와 쪽 시작을 확인하세요.')
