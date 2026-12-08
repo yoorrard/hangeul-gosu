@@ -2,7 +2,7 @@
 
 `python3 tools/build.py --parts`로도 볼 수 있다. 파이썬에서는 `b.<부품>(…)`, JSON 설계서에서는 `["<부품>", 위치 인자…, {이름 인자}]`로 부른다.
 
-`Book(preset=, theme=, fonts=, margins=(위, 아래, 왼쪽, 오른쪽))`: 프리셋은 formal(격식) · refined(정제) · casual(캐주얼) · plain(담백: 검정·회색, 장·절 제목이 문단). margins는 쪽 여백(mm, 공문은 30, 15, 20, 15).
+`Book(preset=, theme=, fonts=, margins=(위, 아래, 왼쪽, 오른쪽))`: 프리셋은 formal(격식) · refined(정제) · casual(캐주얼) · plain(담백: 검정·회색, 장·절 제목이 문단) · report-box(개조식 보고서 요약 상자형) · report-band(개조식 보고서 굵은 띠형). margins는 쪽 여백(mm, 공문은 30, 15, 20, 15).
 
 ## 뼈대
 
@@ -15,9 +15,9 @@
 - `motif(word, words=None, color=None)`  
   문서의 상징 표지: 사업·모형 이름의 낱자 네모(예: JUMP, READ)를 이 뒤로 부르는 장 머리 오른쪽 끝에 작게 되풀이한다. 표지·머리말 로고와 같은 낱자라 문서마다 다른 얼굴이 생긴다. color를 주면 한 색.
 - `chapter(num, title, page_break=False, lede='')`  
-  장 제목. 프리셋의 chapter: text(표·도형 없는 문단 '1. 제목', plain 프리셋) | plate(둥근 제목판) | rule(번호 + 굵은 제목 + 가는 선) | ribbon(색 띠) |
+  장 제목. 프리셋의 chapter: text(표·도형 없는 문단 '1. 제목', plain 프리셋) | plate(둥근 제목판) | rule(번호 + 굵은 제목 + 가는 선) | ribbon(색 띠) | strip(번호 칸 + 그러데이션 띠 + 밑줄 제목, report-box) | frame(번호 칸 + 테두리 상자 제목, report-band) |
 - `section(num, title, page_break=False)`  
-  절 제목. 프리셋의 section: text(표 없는 문단 '가. 제목', plain 프리셋) | boxnum(번호 칸 + 밑줄) | plain(번호. 제목 + 가는 선) | tag(오각 이름표) | dot(색 원 번호 + 점선).
+  절 제목. 프리셋의 section: text(표 없는 문단 '가. 제목', plain 프리셋) | boxnum(번호 칸 + 밑줄) | plain(번호. 제목 + 가는 선) | tag(오각 이름표) | dot(색 원 번호 + 점선) | numline(번호 칸 + 밑줄 친 제목, 개조식 보고서).
 - `heading(title, page_break=False)`  
   번호 없는 제목(참고문헌, 부록). 차례에 장과 같은 수준으로 오른다.
 - `sub(text, page_break=False)`  
@@ -28,8 +28,8 @@
   한 줄짜리 글(날짜, 발신 명의, 인사말처럼 줄글 문단이 아닌 것). align: LEFT | CENTER | RIGHT.
 - `bullets(items, size=None)`  
   개조식 목록. 둘째 줄은 글 첫 글자 자리에서 시작한다(내어쓰기).
-- `outline(items, marks=None, size=None, bold_top=None, prev=None, color=None, numbers=None)`  
-  개조식 위계. items = [글 | (글, [아래 항목…]), …]. 차례로 □ ○ - · (프리셋의 outline_marks)를 단다.
+- `outline(items, marks=None, size=None, bold_top=None, prev=None, color=None, numbers=None, indent=0.0)`  
+  개조식 위계. items = [글 | (글, [아래 항목…]), …]. 차례로 □ ○ - · (프리셋의 outline_marks)를 단다. indent: 목록 전체를 들여 쓰는 너비(mm).
 - `note(text)`  
   참고 표시(※). 회색 작은 글이 아니라 본문 색으로 쓴다.
 - `caption(text)`  
@@ -61,6 +61,14 @@
 
 ## 계획서·보고서
 
+- `rule_title(title, em=(), size=21.0)`  
+  개조식 보고서 첫머리 제목(표지 없이 바로 본문을 쓰는 보고서): 가운데 큰 헤드라인 + 가는 겹밑줄. em=['무인 반납함']: 핵심 낱말만 강조색(파랑) 글자로(report-box).
+- `band_title(title, org='', em=(), size=22.0, bar=3.4)`  
+  개조식 보고서 첫머리 제목(굵은 띠형): 위아래 두 색 굵은 띠(먹색·파랑 / 빨강·먹색) 사이의 큰 제목. org를 주면 띠 아래 오른쪽에 부서 이름(report-band).
+- `byline(org, size=12.0)`  
+  제목 아래 오른쪽에 맞춘 부서·기관 이름 한 줄.
+- `lead_box(text, size=None)`  
+  개조식 보고서 제목 아래의 요약 상자: 보고 목적을 한두 문장으로 담은 가는 테두리 상자.
 - `evidence(items, title='', source='', size=None, note=None)`  
   근거 상자: 필요성·실태의 숫자를 출처와 함께 보인다. items = [(값, 단위, 이름), …](2~4개). 값은 확인한 숫자만.
 - `summary(points, label='요약', size=None, title=None)`  

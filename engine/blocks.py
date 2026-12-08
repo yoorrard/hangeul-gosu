@@ -78,10 +78,11 @@ def _src(t, head='자료'):
 
 class Blocks:
     # ------------------------------------------------------------------ 개조식
-    def outline(self, items, marks=None, size=None, bold_top=None, prev=None, color=None, numbers=None):
+    def outline(self, items, marks=None, size=None, bold_top=None, prev=None, color=None, numbers=None, indent=0.0):
         """개조식 위계. items = [글 | (글, [아래 항목…]), …]. 차례로 □ ○ - · (프리셋의 outline_marks)를 단다.
         둘째 줄은 글 첫 글자에 맞춘다(내어쓰기). 맨 위 수준은 굵게(프리셋의 outline_bold_top).
-        numbers='①②③…' 또는 '1.'·'가.'처럼 주면 맨 위 수준에 차례 번호를 붙인다(연구 문제, 추진 순서)."""
+        numbers='①②③…' 또는 '1.'·'가.'처럼 주면 맨 위 수준에 차례 번호를 붙인다(연구 문제, 추진 순서).
+        indent: 목록 전체를 들여 쓰는 너비(mm). 절 제목 아래 ㅇ 항목처럼 한 단 안으로 들일 때."""
         d, C, F = self.D, self.C, self.F
         marks = marks or self.T.get('outline_marks', ['□', '○', '-', '·'])
         bold_top = self.T.get('outline_bold_top', True) if bold_top is None else bold_top
@@ -107,7 +108,7 @@ class Blocks:
                 mark = nums[seq[0] % len(nums)]
                 seq[0] += 1
             mw = widths[min(lvl, len(widths) - 1)]
-            left = sum(widths[:lvl])
+            left = indent + sum(widths[:lvl])
             col = mcol if lvl == 0 else C['muted']
             t, _ = d.phrase_wrap(f'{{c:{col[1:]}:{mark}}}⇥' + text, self.W - left - 0.5, size, 100)
             gap = (prev if prev is not None else (1.2 if lvl == 0 else 0.35))
@@ -201,6 +202,60 @@ class Blocks:
         ps.insert(0, d.p(label, pp=d.pp(align='LEFT', line=120, nxt=1.4), size=size, bold=True, color=C['accent'], font=F['head'], spacing=8))
         self._obj(d.table([self.W], [[Cell(ps, bfid=d.bf(img=bg), va='CENTER', margin=(6.0, 6.0, 3.6, 3.0))]], heights=[round(h + self._lh(size, 120) + 1.4, 1)], grid=False),
                   prev=1.0, nxt=1.4)
+
+    # ------------------------------------------------------------------ 개조식 보고서 머리
+    def _em(self, title, em):
+        """제목에서 em에 든 낱말만 강조색(accent2) 글자로 바꾼다."""
+        col = self.C['accent2'][1:]
+        for w in _items(em or ()):
+            if w and w in title:
+                title = title.replace(w, f'{{c:{col}:{w}}}', 1)
+        return title
+
+    def rule_title(self, title, em=(), size=21.0):
+        """개조식 보고서 첫머리 제목(표지 없이 바로 본문을 쓰는 보고서): 가운데 큰 헤드라인 + 그 아래 가는 겹밑줄.
+        em=['무인 반납함']: 제목에서 핵심 낱말만 강조색(파랑) 글자로. 글 안에 {c:RRGGBB:낱말}을 직접 적어도 된다."""
+        d, C, F = self.D, self.C, self.F
+        self._doc_title = getattr(self, '_doc_title', '') or re.sub(r'\s+', ' ', _plain(str(title))).strip()
+        t = d.table([self.W], [[Cell(self._em(title, em), bfid=d.bf(b=('DOUBLE_SLIM', 0.7, C['ink'])), align='CENTER', va='BOTTOM', size=size, font=F['display'],
+                                     color=C['ink'], line=110, margin=(0, 0, 0, 1.2), spacing=-4, word=True)]], heights=[13], grid=False)
+        self._obj(t, nxt=4.0, align='CENTER', keep_next=True)
+        self._head_end = self._n_added
+
+    def band_title(self, title, org='', em=(), size=22.0, bar=3.4):
+        """개조식 보고서 첫머리 제목(굵은 띠형): 위아래 두 색 굵은 띠 사이의 큰 제목. 위 띠는 먹색 18% + 강조색(파랑) 82%,
+        아래 띠는 빨강(pop) 18% + 먹색 82%. bar: 띠 두께(mm). org를 주면 아래 띠 밑 오른쪽에 부서 이름(byline)을 단다."""
+        d, C, F = self.D, self.C, self.F
+        self._doc_title = getattr(self, '_doc_title', '') or re.sub(r'\s+', ' ', _plain(str(title))).strip()
+        w1 = round(self.W * 0.18, 2)
+
+        def strip(left, right):      # 빈 칸은 글자 크기 1, 여백 0이어야 띠가 정한 두께를 지킨다(빈 문단의 줄 높이가 띠를 늘이지 않게)
+            return d.table([w1, round(self.W - w1, 2)], [[Cell('', bfid=d.bf(fill=left), size=1, line=100, margin=(0, 0, 0, 0)),
+                                                          Cell('', bfid=d.bf(fill=right), size=1, line=100, margin=(0, 0, 0, 0))]], heights=[bar], grid=False)
+        ink = C['ink']
+        self._obj(strip(ink, C['accent2']), align='CENTER', keep_next=True)
+        t = d.table([self.W], [[Cell(self._em(title, em), align='CENTER', va='CENTER', size=size, font=F['display'], color=ink, line=100, margin=(0, 0, 1.5, 1.5),
+                                     spacing=-4, word=True)]], heights=[14], grid=False)
+        self.add(d.p_obj(d.render(t), pp=d.pp(align='CENTER', line=100, keep_next=True)))
+        self.add(d.p_obj(d.render(strip(C.get('pop', ink), ink)), pp=d.pp(align='CENTER', line=100, nxt=1.0, keep_next=bool(org))))
+        self._head_end = self._n_added
+        if org:
+            self.byline(org)
+
+    def byline(self, org, size=12.0):
+        """제목 아래 오른쪽에 맞춘 부서·기관 이름 한 줄(○○중학교 도서관운영부)."""
+        d = self.D
+        self.add(d.p(org, pp=d.pp(align='RIGHT', line=130, nxt=4.0, keep_word=True), size=size, font=self.F['body'], color=self.C['text']))
+        self._head_end = self._n_added
+
+    def lead_box(self, text, size=None):
+        """개조식 보고서 제목 아래의 요약 상자: 보고 목적을 한두 문장으로 담은 가는 테두리 상자(본문 글꼴, 160% 줄 간격)."""
+        d, C, F = self.D, self.C, self.F
+        size = size or self.Z['body']
+        t = d.table([round(self.W - 10, 2)], [[Cell(text, bfid=d.bf(all=('SOLID', 0.4, C['ink'])), align='JUSTIFY', size=size, font=F['body'], color=C['text'],
+                                                    line=self.T['line']['body'], margin=(3.5, 3.5, 2.5, 2.5), char=True)]], grid=False)
+        self._obj(t, nxt=5.0, align='CENTER')
+        self._head_end = self._n_added
 
     # ------------------------------------------------------------------ SWOT
     def swot(self, S=(), W=(), O=(), T=(), strategy=None, size=None, labels=None, style=None):

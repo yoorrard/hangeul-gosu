@@ -483,7 +483,7 @@ class Doc:
                 i += 1; continue
             o = ord(c)
             if c in self._CW: em += self._CW[c]
-            elif o > 0x2E7F or 0x2460 <= o <= 0x24FF or c in '→←↔↑↓○●■□▶◆※':
+            elif o > 0x2E7F or 0x2460 <= o <= 0x24FF or c in '→←↔↑↓○●■□▶◆※❑❍':
                 em += 0.97
             elif c.isdigit(): em += 0.56
             elif c.isupper(): em += 0.66

@@ -43,7 +43,7 @@ python3 tools/build.py --parts                         # 부품과 인자(docs/p
 
 | 열쇠 | 뜻 |
 |---|---|
-| `preset` | `formal`(계획서·공문서), `refined`(보고서), `casual`(가정통신문·소식지·행사 안내) |
+| `preset` | `formal`(계획서·공문서), `refined`(보고서), `casual`(가정통신문·소식지·행사 안내), `plain`(꾸밈 없이), `report-box`·`report-band`(표지 없는 개조식 보고서, 아래 '개조식 보고서') |
 | `running_head` | 쪽 위 머리말 |
 | `page_number` | 쪽 번호(기본 true) |
 | `images` | 그림 자리 폴더. 설계서 파일 기준 상대 경로 |
@@ -94,6 +94,22 @@ python3 tools/build.py spec.json out.hwpx --fit --check --json-result out.result
 | `messages` | 사람이 볼 알림(한국어): 채움을 건너뛴 까닭, 배율 한계, 풀리지 않은 꼬리 줄 |
 
 종료 코드는 만들지 못하면 1, `--check`가 있으면 점검의 종료 코드(고칠 것이 있으면 1), 그 밖은 0이다. 렌더러가 실패해 채우지 못한 것은 0이다.
+
+## 개조식 보고서
+
+표지 없이 첫 쪽 맨 위에 제목을 두고 Ⅰ Ⅱ Ⅲ 장마다 개조식으로 쓰는 기관 보고서 꼴은 프리셋 두 가지다. 글꼴(휴먼명조·HY헤드라인M), 쪽 여백, 장·절 제목, 글머리표가 함께 바뀐다. 전체 예는 `samples/spec_report_box.json`, `samples/spec_report_band.json`.
+
+```json
+{"preset": "report-box", "blocks": [
+  ["rule_title", "2027년 무인 반납함 확대 추진계획", {"em": ["무인 반납함"]}],
+  ["lead_box", "시범 운영 실적을 바탕으로 반납 거점을 10곳으로 넓히고자 함"],
+  ["chapter", "Ⅰ", "추진 근거"], ["outline", ["「도서관법」 제28조"]], ["note", "참고 사항"]]}
+
+{"preset": "report-band", "blocks": [
+  ["band_title", "2027 학교도서관 독서교육 운영 연수", {"org": "○○중학교 도서관운영부"}],
+  ["chapter", "Ⅰ", "목\u3000\u3000\u3000적"], ["outline", ["독서교육의 방향 이해"]],
+  ["section", 1, "운영의 기본 방향"], ["outline", ["근거: …"], {"marks": ["ㅇ"], "indent": 3.0}]]}
+```
 
 ## 엑셀·csv 값을 바로 쓰기(`$data`)
 

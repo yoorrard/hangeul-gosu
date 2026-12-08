@@ -265,6 +265,7 @@ class Book(Deco, Blocks, Show):
         d.title = running_head or '문서'
         d.wrap_wide = 95      # 안쪽 너비 95mm 이상인 칸의 문장은 글자 단위 줄 나눔 + 양쪽 정렬, 그보다 좁으면 어절 단위 + 왼쪽 정렬
         self.W = float(self.T.get('width', 180.0))      # 본문 너비(mm): 서식 파일의 쪽 여백이 정한다(A4, 좌우 15mm)
+        margins = margins or (tuple(self.T['margins']) if self.T.get('margins') else None)      # 프리셋이 쪽 여백을 정할 수 있다(개조식 보고서 꼴)
         self.margins = margins
         if margins:
             self.W = round(210.0 - margins[2] - margins[3], 2)
@@ -389,7 +390,8 @@ class Book(Deco, Blocks, Show):
     def _top(self, page_break=False):
         """지금 놓는 것이 쪽의 맨 위인가. 쪽 맨 위에서는 '문단 위 간격'을 0으로 둔다:
         한글은 쪽 맨 위 문단의 위 간격도 그대로 띄우는데 렌더러는 띄우지 않아, 그대로 두면 한글에서 그만큼 쪽이 길어진다."""
-        return bool(page_break or self._pb_pending or self._n_added == 0 or getattr(self, '_col_top', False))
+        return bool(page_break or self._pb_pending or self._n_added == 0 or getattr(self, '_col_top', False)
+                    or self._n_added == getattr(self, '_head_end', -1))      # 개조식 보고서 머리(제목·요약 상자) 바로 다음: 머리가 아래 간격을 이미 두었다
 
     def _obj(self, t, prev=0.0, nxt=0.0, align='LEFT', page_break=False, keep_next=False):
         d = self.D
@@ -638,7 +640,8 @@ class Book(Deco, Blocks, Show):
 
     def chapter(self, num, title, page_break=False, lede=''):
         """장 제목. 프리셋의 chapter: plate(둥근 제목판) | rule(번호 + 굵은 제목 + 가는 선) | ribbon(색 띠) |
-        opener(큰 번호 + 제목 + 한 줄 요약) | pill(색 원 번호 + 옅은 둥근 띠) | bar(색 띠 전체 너비).
+        opener(큰 번호 + 제목 + 한 줄 요약) | pill(색 원 번호 + 옅은 둥근 띠) | bar(색 띠 전체 너비) |
+        strip(번호 칸 + 그러데이션 띠 + 밑줄 제목, report-box) | frame(번호 칸 + 테두리 상자 제목, report-band).
         lede: 장 제목 아래 한 줄 요약(그 장의 결론을 먼저 말한다)."""
         d, C, Z = self.D, self.C, self.Z
         style = self.T['chapter']
@@ -700,6 +703,24 @@ class Book(Deco, Blocks, Show):
                           Cell(title, bfid=d.bf(b=('SOLID', 0.7, C['ink'])), align='LEFT', va='BOTTOM', size=Z['chapter'], bold=True, font=F['head'], color=C['ink'], line=100,
                                margin=(0.5, 0, 0.6, 1.1))]], heights=[10.5], grid=False)
             self._obj(t, prev=0 if top else 4.0 + fx, nxt=2.0, page_break=page_break, keep_next=True)
+        elif style == 'strip':      # 개조식 보고서(요약 상자형): 주색 번호 칸 + 흰 틈 + 옅은 그러데이션 띠 + 제목(제목 칸에만 회색 밑줄)
+            tsz = Z['chapter']
+            ws_ = [11, 2.2, 1.6, round(min(self.W - 14.8, d.est_mm(title, tsz) * 1.08 + 10), 2)]      # 자간을 벌린 만큼 넉넉히
+            t = d.table(ws_, [[Cell(str(num), bfid=d.bf(fill=C['accent']), align='CENTER', va='CENTER', size=tsz - 1.0, font=F['body'], bold=True, color='#FFFFFF',
+                                    line=100, margin=(0, 0, 0, 0)),
+                               Cell('', bfid=d.bf(fill='#FFFFFF'), size=1, line=100, margin=(0, 0, 0, 0)),
+                               Cell('', bfid=d.bf(grad=(C.get('grad', _tint2(C['accent'], 0.55)), '#FFFFFF', 0)), size=1, line=100, margin=(0, 0, 0, 0)),
+                               Cell(title, bfid=d.bf(b=('SOLID', 0.3, C['line'])), align='LEFT', va='CENTER', size=tsz, font=F['display'], color=C['ink'],
+                                    line=100, margin=(2.5, 0, 0, 0), spacing=8)]], heights=[10], grid=False)
+            self._obj(t, prev=0 if top else 5.0 + fx, nxt=2.0, page_break=page_break, keep_next=True)
+        elif style == 'frame':      # 개조식 보고서(굵은 띠형): 강조색 번호 칸 + 작은 틈 + 가는 테두리의 옅은 상자에 든 제목
+            t = d.table([10, 2.5, self.W - 12.5],
+                        [[Cell(str(num), bfid=d.bf(fill=C['accent2']), align='CENTER', va='CENTER', size=Z['chapter'] - 2.0, font=F['body'], color='#FFFFFF',
+                               line=100, margin=(0, 0, 0, 0)),
+                          Cell('', size=1, line=100, margin=(0, 0, 0, 0)),
+                          Cell(title, bfid=d.bf(fill=C['plate'], all=('SOLID', 0.4, C['line'])), align='LEFT', va='CENTER', size=Z['chapter'], font=F['display'],
+                               color=C['ink'], line=100, margin=(4, 0, 0, 0))]], heights=[10.5], grid=False)
+            self._obj(t, prev=0 if top else 5.0 + fx, nxt=2.5, page_break=page_break, keep_next=True)
         elif style == 'opener':
             nw = 21.0
             ps = [d.p(title, pp=d.pp(align='LEFT', line=110, keep_word=True), size=Z['chapter'] + 1.0, bold=True, font=F['display'], color=C['ink'], spacing=-3)]
@@ -764,7 +785,8 @@ class Book(Deco, Blocks, Show):
         return f'<hp:run charPrIDRef="{d.cp(1.0)}">{shp}<hp:t/></hp:run>'
 
     def section(self, num, title, page_break=False):
-        """절 제목. 프리셋의 section: boxnum(번호 칸 + 밑줄) | badge(주색 둥근 번호 배지 + 굵은 제목 + 가는 밑줄) | plain(번호. 제목 + 가는 선) | tag(오각 이름표) | dot(색 원 번호 + 점선)."""
+        """절 제목. 프리셋의 section: boxnum(번호 칸 + 밑줄) | badge(주색 둥근 번호 배지 + 굵은 제목 + 가는 밑줄) | plain(번호. 제목 + 가는 선) | tag(오각 이름표) | dot(색 원 번호 + 점선) |
+        numline(번호 칸 + 밑줄 친 제목, 개조식 보고서)."""
         d, C, Z = self.D, self.C, self.Z
         style = self.T['section']
         self.heads.append([2, str(num), title])
@@ -802,6 +824,16 @@ class Book(Deco, Blocks, Show):
                           Cell(title, bfid=d.bf(b=ul), va='CENTER', size=Z['section'], color=C['ink'], bold=True, font=F['head'], line=110, margin=(0.6, 0, 0.5, 0.6))]],
                         heights=[8.0], grid=False)
             self._obj(t, prev=prev, nxt=1.4, page_break=page_break, keep_next=True)
+        elif style == 'numline':      # 개조식 보고서: 주색 번호 칸 + 작은 틈 + 밑줄 친 제목(밑줄은 제목 길이만큼)
+            ul = ('SOLID', 0.4, C['line'])
+            tw = round(min(self.W - 11.5, max(60.0, d.est_mm(title, Z['section']) + 8.0)), 2)
+            t = d.table([9, 2.5, tw],
+                        [[Cell(str(num), bfid=d.bf(fill=C['accent']), align='CENTER', va='CENTER', size=Z['section'] - 1.0, font=F['display'], color='#FFFFFF', line=100,
+                               margin=(0, 0, 0, 0)),
+                          Cell('', bfid=d.bf(b=ul), size=1, line=100, margin=(0, 0, 0, 0)),
+                          Cell(title, bfid=d.bf(b=ul), align='LEFT', va='CENTER', size=Z['section'], font=F['display'], color=C['ink'], line=100, margin=(1, 0, 0, 0))]],
+                        heights=[9], grid=False)
+            self._obj(t, prev=prev, nxt=1.5, page_break=page_break, keep_next=True)
         elif style == 'plain':
             t = d.table([self.W], [[Cell(f'{{b:{C["accent"][1:]}:{num}.}} {title}', bfid=d.bf(b=('SOLID', 0.25, C['line'])), va='CENTER', size=Z['section'],
                                          color=C['ink'], bold=True, font=F['head'], line=110, margin=(0.3, 0, 0.3, 0.9))]], heights=[6.6], grid=False)
@@ -876,7 +908,8 @@ class Book(Deco, Blocks, Show):
     def note(self, text):
         """참고 표시(※). 회색 작은 글이 아니라 본문 색으로 쓴다."""
         d = self.D
-        self.add(d.p('※ ' + text, pp=d.pp(align='LEFT', line=130, left=3.4, indent=-3.4, prev=0.4), size=self.Z['table'], color=self.C['text']))
+        ind = float(self.T.get('note_indent', 0.0))      # 개조식 보고서 꼴은 ※를 글머리표 글 자리만큼 들여 쓴다
+        self.add(d.p('※ ' + text, pp=d.pp(align='LEFT', line=130, left=ind + 3.4, indent=-3.4, prev=0.4), size=self.Z['table'], color=self.C['text']))
 
     def caption(self, text):
         d = self.D
