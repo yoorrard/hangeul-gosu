@@ -2,7 +2,7 @@
 
 `python3 tools/build.py --parts`로도 볼 수 있다. 파이썬에서는 `b.<부품>(…)`, JSON 설계서에서는 `["<부품>", 위치 인자…, {이름 인자}]`로 부른다.
 
-`Book(preset=, theme=, fonts=, margins=(위, 아래, 왼쪽, 오른쪽))`: 프리셋은 formal(격식) · refined(정제) · casual(캐주얼) · plain(담백: 검정·회색, 장·절 제목이 문단). margins는 쪽 여백(mm, 공문은 30, 15, 20, 15).
+`Book(preset=, theme=, fonts=, margins=(위, 아래, 왼쪽, 오른쪽))`: 프리셋은 formal(격식) · refined(정제) · casual(캐주얼) · plain(담백: 검정·회색, 장·절 제목이 문단) · report-box(개조식 보고서 요약 상자형) · report-band(개조식 보고서 굵은 띠형). margins는 쪽 여백(mm, 공문은 30, 15, 20, 15).
 
 ## 뼈대
 
@@ -15,9 +15,9 @@
 - `motif(word, words=None, color=None)`  
   문서의 상징 표지: 사업·모형 이름의 낱자 네모(예: JUMP, READ)를 이 뒤로 부르는 장 머리 오른쪽 끝에 작게 되풀이한다. 표지·머리말 로고와 같은 낱자라 문서마다 다른 얼굴이 생긴다. color를 주면 한 색.
 - `chapter(num, title, page_break=False, lede='')`  
-  장 제목. 프리셋의 chapter: text(표·도형 없는 문단 '1. 제목', plain 프리셋) | plate(둥근 제목판) | rule(번호 + 굵은 제목 + 가는 선) | ribbon(색 띠) |
+  장 제목. 프리셋의 chapter: text(표·도형 없는 문단 '1. 제목', plain 프리셋) | plate(둥근 제목판) | rule(번호 + 굵은 제목 + 가는 선) | ribbon(색 띠) | strip(번호 칸 + 그러데이션 띠 + 밑줄 제목, report-box) | frame(번호 칸 + 테두리 상자 제목, report-band) |
 - `section(num, title, page_break=False)`  
-  절 제목. 프리셋의 section: text(표 없는 문단 '가. 제목', plain 프리셋) | boxnum(번호 칸 + 밑줄) | plain(번호. 제목 + 가는 선) | tag(오각 이름표) | dot(색 원 번호 + 점선).
+  절 제목. 프리셋의 section: text(표 없는 문단 '가. 제목', plain 프리셋) | boxnum(번호 칸 + 밑줄) | plain(번호. 제목 + 가는 선) | tag(오각 이름표) | dot(색 원 번호 + 점선) | numline(번호 칸 + 밑줄 친 제목, 개조식 보고서).
 - `heading(title, page_break=False)`  
   번호 없는 제목(참고문헌, 부록). 차례에 장과 같은 수준으로 오른다.
 - `sub(text, page_break=False)`  
@@ -28,8 +28,8 @@
   한 줄짜리 글(날짜, 발신 명의, 인사말처럼 줄글 문단이 아닌 것). align: LEFT | CENTER | RIGHT.
 - `bullets(items, size=None)`  
   개조식 목록. 둘째 줄은 글 첫 글자 자리에서 시작한다(내어쓰기).
-- `outline(items, marks=None, size=None, bold_top=None, prev=None, color=None, numbers=None)`  
-  개조식 위계. items = [글 | (글, [아래 항목…]), …]. 차례로 □ ○ - · (프리셋의 outline_marks)를 단다.
+- `outline(items, marks=None, size=None, bold_top=None, prev=None, color=None, numbers=None, indent=0.0)`  
+  개조식 위계. items = [글 | (글, [아래 항목…]), …]. 차례로 □ ○ - · (프리셋의 outline_marks)를 단다. indent: 목록 전체를 들여 쓰는 너비(mm).
 - `note(text)`  
   참고 표시(※). 회색 작은 글이 아니라 본문 색으로 쓴다.
 - `caption(text)`  
@@ -61,6 +61,14 @@
 
 ## 계획서·보고서
 
+- `rule_title(title, em=(), size=21.0)`  
+  개조식 보고서 첫머리 제목(표지 없이 바로 본문을 쓰는 보고서): 가운데 큰 헤드라인 + 가는 겹밑줄. em=['무인 반납함']: 핵심 낱말만 강조색(파랑) 글자로(report-box).
+- `band_title(title, org='', em=(), size=22.0, bar=3.4)`  
+  개조식 보고서 첫머리 제목(굵은 띠형): 위아래 두 색 굵은 띠(먹색·파랑 / 빨강·먹색) 사이의 큰 제목. org를 주면 띠 아래 오른쪽에 부서 이름(report-band).
+- `byline(org, size=12.0)`  
+  제목 아래 오른쪽에 맞춘 부서·기관 이름 한 줄.
+- `lead_box(text, size=None)`  
+  개조식 보고서 제목 아래의 요약 상자: 보고 목적을 한두 문장으로 담은 가는 테두리 상자.
 - `evidence(items, title='', source='', size=None, note=None)`  
   근거 상자: 필요성·실태의 숫자를 출처와 함께 보인다. items = [(값, 단위, 이름), …](2~4개). 값은 확인한 숫자만.
 - `summary(points, label='요약', size=None, title=None)`  
@@ -185,6 +193,39 @@
   구분선. kind: line(가는 선) | wave | dots | zigzag(그림).
 - `spot_text(art, title, text, side='right', w=34.0, bullets=None, size=None)`  
   삽화와 글을 나란히. art: ('spot', 아이콘 이름) | ('scene', 장면 이름) | 그림 파일 | 그림 자리 이름.
+
+## 학습지(활동지·형성평가지, engine/school.py)
+
+`Book(preset='school')`과 함께 쓴다(한컴 윤고딕, 남색·파랑, 여백 위아래 9mm·좌우 12mm, 쪽 번호는 숫자만). 견본은 `samples/make_worksheet.py`, `make_formative.py`, 설계서는 `samples/spec_worksheet.json`, `spec_formative.json`.
+
+- `sheet_head(kind, title, subtitle='', fields=('학년', '반', '번호', '이름'), kind_w=44.0)`  
+  학습지 머리: 짙은 칸(과목 갈래, '국어 활동지'·'국어 형성평가') + 파란 칸(제목과 아래 한 줄 부제) + 학년·반·번호·이름 칸(값 칸은 옅은 바탕). fields=None이면 이름 칸 줄을 뺀다.
+- `goal(text, label='학습 목표')`  
+  학습 목표 띠: 옅은 바탕에 파란 이름표 + 한 문장.
+- `tag_box(label, text, size=None)`  
+  옅은 바탕 상자에 파란 이름표('예시', '단어 상자', '쓰기 전에 생각해 보기', '교사용') + 글. text를 목록으로 주면 '· '를 붙여 한 줄에 하나씩.
+- `step_head(num, title, subtitle='', page_break=None)`  
+  큰 활동 머리: 위 굵은 남색 선, 큰 번호 칸 + 옅은 칸(큰 제목, 파란 부제). 둘째 활동부터 새 쪽에서 시작한다(page_break로 바꾼다). 활동마다 새 쪽인 문서는 쪽 어림이 쪽 아래 빈 곳을 '많이 빔'으로 치지 않는다.
+- `step_band(label, title='')`  
+  작은 단계 띠: 본문 너비 파란 띠에 흰 글('1단계   함께 읽기').
+- `mini_head(text, mark='▣', prev=None)`  
+  작은 제목. mark=''이면 기호 없이(정답 쪽의 '5지선다'·'단답형'·'서술형').
+- `poem(stanzas, title='', note='', size=11.5)`  
+  시 전문: 가운데 정렬, 연 사이 빈 줄. stanzas = [[행, …], …] 또는 연을 빈 줄로 나눈 글. title: 위 출처 줄('「진달래꽃」 김소월'), note: 아래 ※ 줄.
+- `rule_table(header, rows, cols=None, aligns=None, size=None, row_h=7.0)`  
+  가로선만 있는 표(낱말 뜻): 머리 위 굵은 선, 줄 사이 옅은 선, 맨 아래 굵은 선. 세로선·바탕 없음.
+- `question(num, text, kind=None, choices=None, lines=None, h=None, ruled=None, size=None)`  
+  물음 'N. [유형] 물음'. choices: 선택지 목록(①②③…을 붙여 한 줄에 하나, 아래 한 줄 띄움). kind가 '단답형'이면 1줄, '서술형'이면 2줄 답 칸(가운데 옅은 선)을 저절로 단다. lines·h를 주면 그 높이의 쓰는 자리. num=None이면 번호 없이, '▣'처럼 숫자가 아니면 그 기호를 앞에.
+- `write_area(lines=1, h=None, ruled=False, nxt=6.5)`  
+  쓰는 자리: 위아래 굵은 선 사이 빈 곳(머리 줄·바탕 없음). 높이는 답 길이에 맞춘다: 1줄 14mm, 2\~3문장 18\~22mm, 5줄 넘으면 줄당 10mm. ruled=True면 12mm 칸마다 옅은 선.
+- `self_check(items, scale=('잘함', '보통', '노력'), head='점검 항목')`  
+  자기 점검 표: 점검 항목 + 잘함·보통·노력 칸(옅은 바탕).
+- `key_title(title='정답 및 해설 (교사용)', note='이 쪽은 교사용 정답해설지입니다. 학생용으로 인쇄하지 마세요.', label='교사용', page_break=True)`  
+  정답·해설 쪽의 시작: 새 쪽(두 단이면 한 단으로), 큰 제목, 교사용 알림 상자.
+- `answer_key(num, answer='', why='', model='', points='')`  
+  정답 한 문항: 'N번: 정답 ②' + '해설: …'. 서술형은 model(모범 답안), points(채점 포인트).
+
+두 단 물음은 `columns(2)` → 선택형 물음들 → `column_break()` → 단답형·서술형 물음들, 끝맺음은 `line('수고했습니다.', align='CENTER')`. 정답 쪽의 근거·배점 줄은 `para`.
 
 ## 그림
 

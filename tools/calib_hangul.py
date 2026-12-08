@@ -11,6 +11,7 @@
 import sys, json
 import numpy as np
 from PIL import Image
+import utf8io; utf8io.stdio()      # 윈도 기본 코드 페이지(cp949)에서도 한글 출력이 깨지지 않게
 args = [a for a in sys.argv[1:] if not a.startswith('--')]
 W_MM = float(sys.argv[sys.argv.index('--width') + 1]) if '--width' in sys.argv else 180.0
 if '--width' in sys.argv: args.remove(sys.argv[sys.argv.index('--width') + 1])

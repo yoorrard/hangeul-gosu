@@ -8,6 +8,7 @@
 - 엔진(b.photo 등)과 tools/images.py place로 넣은 그림은 넣을 때 이미 지워진다.
 """
 import sys, os, io, zipfile
+import utf8io      # 윈도 기본 코드 페이지(cp949)에서도 다른 도구와 UTF-8로 주고받게
 
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'engine'))
@@ -45,4 +46,5 @@ def main():
 
 
 if __name__ == '__main__':
+    utf8io.stdio()
     main()

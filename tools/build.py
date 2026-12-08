@@ -3,6 +3,8 @@
 
     python3 tools/build.py spec.json out.hwpx            # 만들기
     python3 tools/build.py spec.json out.hwpx --check    # 만들고 바로 점검(tools/check_all.py --no-render)
+    python3 tools/build.py spec.json out.hwpx --fit      # 렌더러로 쪽을 채우고 꼬리 줄을 정리한 뒤 실제 쪽수를 알린다(tools/autofit.py와 같은 일)
+    python3 tools/build.py spec.json out.hwpx --fit --check --json-result out.result.json   # 결과를 JSON 파일로도(앱이 읽는 꼴)
     python3 tools/build.py --parts                        # 쓸 수 있는 부품과 인자 목록(docs/parts.md와 같다)
 
 설계서 꼴(자세한 것은 docs/spec.md)
@@ -25,8 +27,16 @@
 - 블록은 ["부품 이름", 위치 인자…, {이름 인자}] 또는 {"type": "부품 이름", 이름 인자…} 꼴이다. 부품은 gosu.Book의 메서드다.
 - 대신할 그림은 ["scene", "books"] · ["spot", "아이콘"]처럼, 그림 자리는 ["자리 이름", ["scene", "books"], "주문 글"]처럼 적는다.
 - "[[확인]]", "[[확인: 발행 정보]]", "[[○○]]"는 빨간 확인 표시가 된다(숫자를 지어내지 않는다).
+
+--fit: 렌더러(tools/render.py, GOSU_RENDER_CMD 또는 크롬)로 그려 보며 쪽마다 줄 간격을 바꿔 쪽을 채우고(쪽마다 ["page", n]이 있어야 한다),
+  한두 글자 꼬리 줄의 자간을 좁힌다. 상태는 <출력>.fit.json, <출력>.tight.json에 남는다. 렌더러가 없거나 실패하면 채움 없이 만들고 알린 뒤 0으로 끝난다.
+--json-result 경로: 결과를 JSON으로 적는다(만들지 못했을 때도).
+  {"ok": true, "out": "…hwpx", "pages": 9, "pages_from": "renderer"|"estimate"|null, "fitted": true,
+   "check": {"must_fix": 0, "to_review": 2} 또는 null(--check가 없을 때), "messages": ["사람이 볼 알림", …]}
+종료 코드: 만들지 못하면 1, --check면 점검의 종료 코드(고칠 것이 있으면 1), 그 밖은 0.
 """
-import sys, os, json, re, inspect, subprocess
+import sys, os, json, re, inspect
+import utf8io      # 윈도 기본 코드 페이지(cp949)에서도 다른 도구와 UTF-8로 주고받게
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(ROOT, 'engine'))
@@ -109,7 +119,9 @@ def build(spec, out, base=None):
     Book = _book_cls()
     base = base or os.getcwd()
     _BASE[0] = base
-    kw = {k: spec[k] for k in ('preset', 'running_head', 'page_number', 'overrides', 'tabs') if k in spec}
+    kw = {k: spec[k] for k in ('preset', 'running_head', 'page_number', 'overrides', 'tabs', 'fonts') if k in spec}
+    if spec.get('margins'):
+        kw['margins'] = tuple(spec['margins'])
     if spec.get('theme'):
         kw['theme'] = spec['theme'] if isinstance(spec['theme'], str) else tuple(spec['theme'])
     if spec.get('images'):
@@ -146,6 +158,43 @@ def build(spec, out, base=None):
     return out
 
 
+def _est_pages(out):
+    """렌더러 없이 어림한 쪽수(estimate.py)."""
+    try:
+        sys.path.insert(0, HERE)
+        import estimate
+        return len(estimate.estimate(out)[1])
+    except Exception:
+        return None
+
+
+def _fit(spec_path, out, res):
+    """렌더러로 쪽을 채운다(tools/autofit.py의 AutoFit, --tails와 같다). 렌더러가 실패하면 채움 없이 다시 만들어 둔다."""
+    sys.path.insert(0, HERE)
+    from autofit import AutoFit, NoRender, BuildFailed
+    f = AutoFit([os.path.join(HERE, 'build.py'), os.path.abspath(spec_path)], out, tails=True)
+    try:
+        f.run(need_marks=False)
+        res.update(fitted=True, pages=f.pages, pages_from='renderer')
+        res['messages'] += f.notes
+        print(f'쪽 채움 끝: 렌더러 기준 {f.pages}쪽. 상태: {f.FIT}, {f.TIGHT} | 한글에서 쪽수와 쪽 시작을 확인하세요.')
+        return True
+    except NoRender as e:
+        msg = '렌더러가 쪽 그림을 만들지 못해 쪽 채움을 건너뜁니다. 문서는 채움 없이 만들었습니다.'
+        print(msg, out)
+        print('  렌더러 준비는 refs/external-tools.md(bash tools/setup_renderer.sh 또는 GOSU_RENDER_CMD). 쪽 끝은 한글에서 확인하세요.')
+        if str(e): print('  ' + str(e).replace('\n', '\n  '))
+        res['messages'] += f.notes + [msg + (' ' + str(e).strip()[-300:] if str(e).strip() else '')]
+    except BuildFailed as e:      # 처음 만들 때는 됐으므로 드물다: 채움 없이 다시 만들어 둔다
+        msg = '쪽 채움 중에 문서를 만들지 못해 채움 없이 만들었습니다: ' + str(e).strip()[-300:]
+        print(msg)
+        res['messages'] += f.notes + [msg]
+    finally:
+        f.clean()
+    build(json.load(open(spec_path, encoding='utf8')), out, base=os.path.dirname(os.path.abspath(spec_path)))      # 지난 상태 파일이 섞이지 않게 채움 없이 다시 만든다
+    return False
+
+
 def main():
     a = sys.argv[1:]
     if not a or a[0] in ('-h', '--help'):
@@ -154,30 +203,61 @@ def main():
         for n, s, d in parts():
             print(f'{n}{s}\n    {d}')
         return
+    jr = None
+    if '--json-result' in a:
+        k = a.index('--json-result')
+        if k + 1 >= len(a):
+            sys.exit('--json-result 뒤에 결과를 적을 파일 경로를 주세요.')
+        jr = a[k + 1]; a = a[:k] + a[k + 2:]
+    res = {'ok': False, 'out': None, 'pages': None, 'pages_from': None, 'fitted': False, 'check': None, 'messages': []}
+
+    def done(code=0, err=None):
+        if err:
+            res['messages'].append(err)
+        if jr:
+            json.dump(res, open(jr, 'w', encoding='utf8'), ensure_ascii=False, indent=1)
+        sys.exit(err if err else code)
+
     if len(a) < 2:
-        sys.exit('쓰는 법: python3 tools/build.py 설계서.json 나올파일.hwpx [--check]')
+        done(err='쓰는 법: python3 tools/build.py 설계서.json 나올파일.hwpx [--fit] [--check] [--json-result 결과.json]')
     spec_path, out = a[0], a[1]
+    res['out'] = os.path.abspath(out)
     try:
         spec = json.load(open(spec_path, encoding='utf8'))
     except ValueError as e:
-        sys.exit(f'설계서 JSON 꼴이 틀렸습니다: {e}(쉼표, 따옴표, 괄호를 보세요)')
+        done(err=f'설계서 JSON 꼴이 틀렸습니다: {e}(쉼표, 따옴표, 괄호를 보세요)')
+    except OSError as e:
+        done(err=f'설계서를 읽지 못했습니다: {e}')
     presets = sorted(f[:-5] for f in os.listdir(os.path.join(os.path.dirname(HERE), 'presets')) if f.endswith('.json'))
     if spec.get('preset') and spec['preset'] not in presets:
-        sys.exit(f'없는 프리셋 "{spec["preset"]}". 쓸 수 있는 것: {", ".join(presets)}')
+        done(err=f'없는 프리셋 "{spec["preset"]}". 쓸 수 있는 것: {", ".join(presets)}')
     try:
         build(spec, out, base=os.path.dirname(os.path.abspath(spec_path)))
     except ValueError as e:
-        sys.exit(str(e))
+        done(err=str(e))
     print('saved', out)
-    est = subprocess.run([sys.executable, os.path.join(HERE, 'estimate.py'), out], capture_output=True, text=True)
-    if est.stdout.strip():
-        print(est.stdout.strip())
+    res['ok'] = True
+    if os.environ.get('GOSU_RSTRESS'):      # 쪽 채움 도구(autofit.py)가 되풀이해 부를 때는 어림을 건너뛴다
+        return
+    fitted = '--fit' in a and _fit(spec_path, out, res)
+    if not fitted:
+        est = utf8io.run([sys.executable, os.path.join(HERE, 'estimate.py'), out])
+        if est.stdout.strip():
+            print(est.stdout.strip())
+        if jr:
+            res.update(pages=_est_pages(out), pages_from='estimate')
     if '--check' in a:
         kind = spec.get('kind') or ('letter' if spec.get('preset') == 'casual' else 'plan')
-        r = subprocess.run([sys.executable, os.path.join(HERE, 'check_all.py'), out, '--no-render', '--kind', kind], capture_output=True, text=True)
+        r = utf8io.run([sys.executable, os.path.join(HERE, 'check_all.py'), out] + ([] if fitted else ['--no-render']) + ['--kind', kind])
         print(r.stdout[-1500:])
-        sys.exit(r.returncode)
+        m = re.search(r'고칠 것 (\d+) · 살펴볼 것 (\d+)', r.stdout)
+        res['check'] = {'must_fix': int(m.group(1)), 'to_review': int(m.group(2))} if m else None
+        if not m:
+            res['messages'].append('점검 결과를 읽지 못했습니다: ' + (r.stdout + r.stderr).strip()[-300:])
+        done(r.returncode)
+    done(0)
 
 
 if __name__ == '__main__':
+    utf8io.stdio()
     main()

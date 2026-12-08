@@ -15,7 +15,8 @@ doc.json(문서 설정, 없어도 된다. 양식은 templates/doc.json)
 
 결과는 세 가지로 나뉜다: 고칠 것(0이어야 전달), 살펴볼 것(하나씩 판단), 알림(사람이 채우거나 확인할 것).
 렌더러가 없으면 쪽수와 꼬리 줄은 건너뛴다. 어느 경우든 마지막 확인은 한글에서 한다(refs/hangul-check.md)."""
-import sys, os, re, json, subprocess, glob
+import sys, os, re, json, glob
+import utf8io; utf8io.stdio()      # 윈도 기본 코드 페이지(cp949)에서도 한글 출력이 깨지지 않게
 HERE = os.path.dirname(os.path.abspath(__file__))
 _kv = sys.argv[sys.argv.index('--kind') + 1] if '--kind' in sys.argv else None
 args = [a for a in sys.argv[1:] if not a.startswith('--') and a != _kv]
@@ -38,7 +39,7 @@ log, rows = [], []
 
 
 def run(tool, *a):
-    r = subprocess.run([sys.executable, os.path.join(HERE, tool)] + [x for x in a if x is not None], capture_output=True, text=True)
+    r = utf8io.run([sys.executable, os.path.join(HERE, tool)] + [x for x in a if x is not None])
     out = (r.stdout + r.stderr).strip()
     log.append(f'##### {tool} {" ".join(os.path.basename(str(x)) for x in a if x)}\n{out}\n')
     return out, r.returncode
@@ -118,7 +119,7 @@ if cfg.get('criteria'):
     log.append('##### 심사 기준 대응\n' + '\n'.join(f'  {"빠짐: " + ", ".join(l) if l else "있음"} | {n}' for n, l in res) + '\n')
 # 11. 쪽수·꼬리 줄(렌더러)
 www = os.environ.get('RHWP_WWW', os.path.join(HERE, 'rhwp_www'))
-if '--no-render' in sys.argv or not os.path.exists(os.path.join(www, 'rhwp.js')):
+if '--no-render' in sys.argv or not (os.environ.get('GOSU_RENDER_CMD') or os.path.exists(os.path.join(www, 'rhwp.js'))):      # GOSU_RENDER_CMD: 다른 쪽 그리기 명령
     o, rc = run('estimate.py', src)
     nb = o.count('넘칠 수 있음') + o.count('아래가 빔')
     nf = o.count('많이 빔')

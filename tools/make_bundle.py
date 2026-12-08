@@ -8,7 +8,8 @@
   ChatGPT 코드 실행처럼 인터넷이 막힌 곳에서 pip install --no-index --find-links wheels resvg-py qrcode olefile pypdf xlrd python-hwpx 로 설치한다.
   wheel을 받으려면 이 명령을 돌리는 곳에서 pip가 꾸러미 저장소에 닿아야 한다.
 """
-import os, sys, subprocess, zipfile, tempfile, shutil
+import os, sys, zipfile, tempfile, shutil
+import utf8io      # 윈도 기본 코드 페이지(cp949)에서도 다른 도구와 UTF-8로 주고받게
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DIST = os.path.join(ROOT, 'dist')
 SKIP = ('docs/images/', '.github/', 'samples/images/', '.claude-plugin/')
@@ -18,7 +19,7 @@ SKIP = ('docs/images/', '.github/', 'samples/images/', '.claude-plugin/')
 
 def files():
     try:
-        out = subprocess.run(['git', '-C', ROOT, 'ls-files'], capture_output=True, text=True, check=True).stdout.split('\n')
+        out = utf8io.run(['git', '-C', ROOT, 'ls-files'], check=True).stdout.split('\n')
         return [f for f in out if f and os.path.isfile(os.path.join(ROOT, f)) and not f.startswith(SKIP)]
     except Exception:
         res = []
@@ -41,8 +42,8 @@ def main():
     os.makedirs(DIST, exist_ok=True)
     print('스킬:', zipit(os.path.join(DIST, 'hangeul-gosu.skill')))
     tmp = tempfile.mkdtemp(prefix='gosu-wheels-')
-    r = subprocess.run([sys.executable, '-m', 'pip', 'download', 'resvg-py', 'qrcode', 'olefile', 'pypdf', 'xlrd', 'python-hwpx', '--no-deps', '-d', tmp, '--platform', 'manylinux2014_x86_64',
-                        '--python-version', '311', '--only-binary=:all:'], capture_output=True, text=True)
+    r = utf8io.run([sys.executable, '-m', 'pip', 'download', 'resvg-py', 'qrcode', 'olefile', 'pypdf', 'xlrd', 'python-hwpx', '--no-deps', '-d', tmp, '--platform', 'manylinux2014_x86_64',
+                        '--python-version', '311', '--only-binary=:all:'])
     whl = [f for f in os.listdir(tmp) if f.endswith('.whl')]
     if r.returncode or not whl:
         sys.exit('wheel을 받지 못했습니다(꾸러미 저장소에 닿는지 확인):\n' + r.stderr[-400:])
@@ -59,4 +60,5 @@ def main():
 
 
 if __name__ == '__main__':
+    utf8io.stdio()
     main()

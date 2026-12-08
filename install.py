@@ -16,6 +16,8 @@
 윈도·맥·리눅스 모두 같은 명령이다(윈도는 python 또는 py -3).
 """
 import os, sys, shutil, subprocess
+for _s in (sys.stdout, sys.stderr):      # 윈도 기본 코드 페이지(cp949)에서도 한글 출력이 깨지지 않게
+    if hasattr(_s, 'reconfigure'): _s.reconfigure(encoding='utf-8', errors='replace')
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 NAME = 'hangeul-gosu'
@@ -50,7 +52,7 @@ def pip_install():
     if os.path.isdir(wheels):      # 인터넷이 막힌 곳: 오프라인 묶음의 wheel
         tries.insert(0, [sys.executable, '-m', 'pip', 'install', '-q', '--no-index', '--find-links', wheels, '-r', req])
     for cmd in tries:
-        r = subprocess.run(cmd, capture_output=True, text=True)
+        r = subprocess.run(cmd, capture_output=True, encoding='utf-8', errors='replace', env=dict(os.environ, PYTHONIOENCODING='utf-8', PYTHONUTF8='1'))
         if r.returncode == 0:
             say('  꾸러미 설치 완료')
             return True
@@ -124,8 +126,9 @@ def check():
         has_pw = True
     except Exception:
         has_pw = False
-    say('쪽 채움 렌더러: ' + ('있음' if (has_r and has_pw) else '없음(없어도 문서는 만들어지고, 쪽 끝은 한글에서 확인)'))
-    if not (has_r and has_pw):
+    has_cmd = bool(os.environ.get('GOSU_RENDER_CMD'))      # 다른 쪽 그리기 명령(refs/external-tools.md)
+    say('쪽 채움 렌더러: ' + ('있음(GOSU_RENDER_CMD)' if has_cmd else '있음' if (has_r and has_pw) else '없음(없어도 문서는 만들어지고, 쪽 끝은 한글에서 확인)'))
+    if not (has_cmd or (has_r and has_pw)):
         todo.append('쪽을 아래까지 자동으로 채우려면: bash tools/setup_renderer.sh')
     say('')
     if todo:

@@ -483,7 +483,7 @@ class Doc:
                 i += 1; continue
             o = ord(c)
             if c in self._CW: em += self._CW[c]
-            elif o > 0x2E7F or 0x2460 <= o <= 0x24FF or c in '→←↔↑↓○●■□▶◆※':
+            elif o > 0x2E7F or 0x2460 <= o <= 0x24FF or c in '→←↔↑↓○●■□▶◆※❑❍':
                 em += 0.97
             elif c.isdigit(): em += 0.56
             elif c.isupper(): em += 0.66
@@ -1001,7 +1001,7 @@ class Doc:
 
     def save(self, out_path, sec_head_xml):
         import json as _j
-        _j.dump(self.pidmap, open(out_path + '.pidmap.json', 'w'))
+        _j.dump(self.pidmap, open(out_path + '.pidmap.json', 'w', encoding='utf8'))
         work = out_path + '.dir'
         if os.path.exists(work):
             shutil.rmtree(work)

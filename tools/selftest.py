@@ -2,7 +2,8 @@
 """자체 시험: 견본을 새로 만들고 점검 도구가 제 일을 하는지 본다. 고친 뒤나 새 환경에서 한 번 돌린다.
     python3 tools/selftest.py [--render]
 --render: 렌더러가 준비되어 있으면 쪽수, 쪽 채움, 차례 쪽 번호까지 시험한다(몇 분 걸린다)."""
-import sys, os, re, json, subprocess, tempfile, shutil
+import sys, os, re, json, glob, tempfile, shutil
+import utf8io; utf8io.stdio()      # 윈도 기본 코드 페이지(cp949)에서도 한글 출력이 깨지지 않게
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 T = lambda *a: os.path.join(ROOT, 'tools', *a)
 S = lambda *a: os.path.join(ROOT, 'samples', *a)
@@ -11,7 +12,7 @@ res = []
 
 
 def run(*cmd, env=None):
-    r = subprocess.run([sys.executable] + list(cmd), capture_output=True, text=True, env=dict(os.environ, **(env or {})))
+    r = utf8io.run([sys.executable] + list(cmd), env=dict(os.environ, **(env or {})))
     return (r.stdout + r.stderr).strip(), r.returncode
 
 
@@ -164,11 +165,22 @@ o, rc = run(T('build.py'), S('spec_letter.json'), sj, '--check')
 check('JSON 설계서로 만들고 점검: 고칠 것 0', rc == 0 and os.path.exists(sj) and '고칠 것 0' in o, o[-300:])
 bad = os.path.join(tmp, 'bad_spec.json'); json.dump({'blocks': [['no_such_part', 'x']]}, open(bad, 'w', encoding='utf8'))
 o, rc = run(T('build.py'), bad, os.path.join(tmp, 'bad.hwpx')); check('없는 부품은 알기 쉬운 말로 멈춤', rc != 0 and '없는 부품' in o, o[-200:])
+_jr = os.path.join(tmp, 'bad.result.json')
+o, rc = run(T('build.py'), bad, os.path.join(tmp, 'bad.hwpx'), '--json-result', _jr)
+_r = json.load(open(_jr, encoding='utf8')) if os.path.exists(_jr) else {}
+check('설계서 결과 JSON: 만들지 못하면 ok=false와 까닭', rc != 0 and _r.get('ok') is False and any('없는 부품' in m for m in _r.get('messages', [])), f'{rc} {_r}')
+_sj2, _jr = os.path.join(tmp, 'spec_letter2.hwpx'), os.path.join(tmp, 'spec_letter2.result.json')
+o, rc = run(T('build.py'), S('spec_letter.json'), _sj2, '--check', '--json-result', _jr)
+_r = json.load(open(_jr, encoding='utf8')) if os.path.exists(_jr) else {}
+_zs = lambda f: _zf.ZipFile(f).read('Contents/section0.xml')
+check('설계서 결과 JSON(--fit 없이): 채움 없음, 어림 쪽수, 점검 수, 문서는 그대로', rc == 0 and _r.get('ok') is True and _r.get('fitted') is False
+      and _r.get('pages_from') == 'estimate' and isinstance(_r.get('pages'), int) and _r.get('check') == {'must_fix': 0, 'to_review': _r['check']['to_review']}
+      and _zs(_sj2) == _zs(sj) and not os.path.exists(_sj2 + '.fit.json'), f'{rc} {_r} {o[-200:]}')
 msgs = [{'jsonrpc': '2.0', 'id': 1, 'method': 'initialize', 'params': {'protocolVersion': '2025-06-18'}}, {'jsonrpc': '2.0', 'method': 'notifications/initialized'},
         {'jsonrpc': '2.0', 'id': 2, 'method': 'tools/list'},
         {'jsonrpc': '2.0', 'id': 3, 'method': 'tools/call', 'params': {'name': 'build_document', 'arguments': {'spec': json.load(open(S('spec_letter.json'), encoding='utf8')),
                                                                                                                'out_path': os.path.join(tmp, 'mcp', 'letter.hwpx')}}}]
-r_ = subprocess.run([sys.executable, T('mcp_server.py')], input='\n'.join(json.dumps(m, ensure_ascii=False) for m in msgs) + '\n', capture_output=True, text=True, timeout=300)
+r_ = utf8io.run([sys.executable, T('mcp_server.py')], input='\n'.join(json.dumps(m, ensure_ascii=False) for m in msgs) + '\n', timeout=300)
 try:
     ans = {m['id']: m for m in (json.loads(l) for l in r_.stdout.strip().split('\n'))}
     ok = (ans[1]['result']['serverInfo']['name'] == 'hangeul-gosu' and len(ans[2]['result']['tools']) == 12 and not ans[3]['result']['isError']
@@ -319,8 +331,8 @@ o3, _ = run(T('lint_hwpx.py'), lk)
 lt, _ = run(T('dumptext.py'), lk)
 check('예시 문서 모양 따르기(like.py): 새 글만 남고 구조 OK', rc == 0 and o3.endswith('OK') and '(목적) 시험' in lt and '독서' not in lt, (o + o3 + lt)[-500:])
 # HWP 양식: python-hwpx가 있으면 HWP로 저장한 양식을 그대로 채운다
-_hw = subprocess.run([sys.executable, '-c', 'import sys; sys.path=[p for p in sys.path if p not in ("", ".")]; from hwpx.document import HwpxDocument as D; d=D.open(sys.argv[1]); d.save(sys.argv[2])',
-                      os.path.join(tmp, 'form.hwpx'), os.path.join(tmp, 'form5.hwp')], capture_output=True, text=True, cwd='/')
+_hw = utf8io.run([sys.executable, '-c', 'import sys; sys.path=[p for p in sys.path if p not in ("", ".")]; from hwpx.document import HwpxDocument as D; d=D.open(sys.argv[1]); d.save(sys.argv[2])',
+                 os.path.join(tmp, 'form.hwpx'), os.path.join(tmp, 'form5.hwp')], cwd='/')
 if _hw.returncode == 0 and os.path.exists(os.path.join(tmp, 'form5.hwp')):
     o, rc = run(T('fill_form.py'), os.path.join(tmp, 'form5.hwp'), os.path.join(tmp, 'form5_filled.hwp'), S('form_data.json'))
     ft5, _ = run(T('dumptext.py'), os.path.join(tmp, 'form5_filled.hwpx'))
@@ -365,6 +377,60 @@ json.dump({'max_pages': 10, 'locked': 'locked.txt', 'required': ['운영 개요'
 o, rc = run(T('check_all.py'), rep, cfg, '--no-render')
 check('한 번에 점검: 고칠 것 0, 빠진 심사 기준 1', '고칠 것 0' in o and '대응이 빈 기준: 없는 기준' in o, o[-400:])
 
+print('4-2. 다른 쪽 그리기 명령(GOSU_RENDER_CMD)')
+_fake = os.path.join(tmp, 'fake_render.py')      # 크롬 없이 쪽 그림(SVG)만 내는 명령의 흉내: 'pages N'을 찍고 r00.svg …를 쓴다
+open(_fake, 'w', encoding='utf8').write(
+    'import sys, os\nos.makedirs(sys.argv[2], exist_ok=True)\n'
+    'for i in range(2):\n'
+    '    open(os.path.join(sys.argv[2], "r%02d.svg" % i), "w", encoding="utf8").write(\'<svg xmlns="http://www.w3.org/2000/svg" width="200" height="283">'
+    '<rect x="20" y="20" width="160" height="40" fill="#2C4A6E"/></svg>\')\n'
+    'print("pages", 2)\n')
+_cmd = json.dumps([sys.executable, _fake])
+_rd = os.path.join(tmp, 'ext r')      # 빈칸이 든 경로도 셸 없이 넘긴다
+o, rc = run(T('render.py'), files[0], _rd, env={'GOSU_RENDER_CMD': _cmd, 'PNG': '1'})
+check('다른 명령으로 쪽 그림: pages 2, r00.svg·r01.svg와 PNG', rc == 0 and 'pages 2' in o and all(os.path.exists(os.path.join(_rd, f'r0{i}.{e}')) for i in (0, 1) for e in ('svg', 'png')),
+      f'{rc} {o[-300:]}')
+o, rc = run(T('render.py'), files[0], os.path.join(tmp, 'ext_bad'), env={'GOSU_RENDER_CMD': '[나쁜 JSON'})
+check('GOSU_RENDER_CMD가 JSON 배열이 아니면 알리고 멈춤', rc != 0 and 'GOSU_RENDER_CMD' in o and 'Traceback' not in o, f'{rc} {o[-300:]}')
+_envchk = os.path.join(tmp, 'env_render.py')      # 객체 꼴: env가 그 명령에 닿는지 본다. 앞에 빈 줄을 찍는다(Windows의 Electron처럼)
+open(_envchk, 'w', encoding='utf8').write(
+    'import sys, os\nos.makedirs(sys.argv[2], exist_ok=True)\n'
+    'if os.environ.get("GOSU_T_ENV") != "ok": sys.exit(5)\n'
+    'open(os.path.join(sys.argv[2], "r00.svg"), "w", encoding="utf8").write(\'<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>\')\n'
+    'sys.stdout.write("\\r\\n\\npages 1\\r\\n")\n')
+o, rc = run(T('render.py'), files[0], os.path.join(tmp, 'ext_env'), env={'GOSU_RENDER_CMD': json.dumps({'cmd': [sys.executable, _envchk], 'env': {'GOSU_T_ENV': 'ok'}})})
+check('객체 꼴 {"cmd", "env"}: env가 그 명령에 닿고, 빈 줄 뒤의 pages 1을 읽음', rc == 0 and 'pages 1' in o, f'{rc} {o[-300:]}')
+o, rc = run(T('render.py'), files[0], os.path.join(tmp, 'ext_noenv'), env={'GOSU_RENDER_CMD': json.dumps([sys.executable, _envchk])})
+check('env를 주지 않으면 그 명령에 닿지 않음(배열 꼴)', rc != 0 and '쪽 그림을 만들지 못했습니다' in o, f'{rc} {o[-300:]}')
+for _why, _bad in (('cmd가 빔', {'cmd': []}), ('env 값이 문자열이 아님', {'cmd': [sys.executable, _envchk], 'env': {'GOSU_T_ENV': 1}}),
+                   ('cmd 없음', {'env': {'A': 'b'}}), ('cmd가 배열이 아님', {'cmd': 'python', 'env': {}})):
+    o, rc = run(T('render.py'), files[0], os.path.join(tmp, 'ext_badobj'), env={'GOSU_RENDER_CMD': json.dumps(_bad)})
+    check(f'나쁜 객체 꼴({_why})이면 알리고 멈춤', rc != 0 and '쪽 그림을 만들지 못했습니다' in o and 'Traceback' not in o, f'{rc} {o[-300:]}')
+_failcmd = json.dumps([sys.executable, '-c', 'import sys; sys.exit(3)'])
+o, rc = run(T('render.py'), files[0], os.path.join(tmp, 'ext_fail'), env={'GOSU_RENDER_CMD': _failcmd})
+check('다른 명령이 실패하면 알리고 멈춤', rc != 0 and '쪽 그림' in o and 'Traceback' not in o, f'{rc} {o[-300:]}')
+_af = os.path.join(tmp, 'nofit', 'paged.hwpx')
+o, rc = run(T('autofit.py'), S('make_paged.py'), _af, '--tails', env={'GOSU_RENDER_CMD': _failcmd})
+check('렌더러가 실패해도 쪽 채움만 건너뛰고 문서는 만듦(autofit)', rc == 0 and os.path.exists(_af) and '쪽 채움을 건너' in o and 'Traceback' not in o, f'{rc} {o[-300:]}')
+_sf, _jr = os.path.join(tmp, 'nofit', 'spec.hwpx'), os.path.join(tmp, 'nofit', 'spec.result.json')
+o, rc = run(T('build.py'), S('spec_letter.json'), _sf, '--fit', '--json-result', _jr, env={'GOSU_RENDER_CMD': _failcmd})
+_r = json.load(open(_jr, encoding='utf8')) if os.path.exists(_jr) else {}
+check('설계서 --fit: 렌더러가 실패해도 문서는 채움 없이 만들고 0으로 끝남(fitted=false)', rc == 0 and os.path.exists(_sf) and _r.get('fitted') is False
+      and _r.get('pages_from') == 'estimate' and any('쪽 채움을 건너' in m for m in _r.get('messages', [])) and 'Traceback' not in o
+      and _zs(_sf) == _zs(sj) and not glob.glob(os.path.join(tmp, 'nofit', 'spec_*')), f'{rc} {_r} {o[-300:]}')
+_np_spec = os.path.join(tmp, 'nopage_spec.json')      # 쪽 표지 없는 설계서: 쪽 채움은 건너뛰고 꼬리 줄만 본다(가짜 렌더러의 쪽 그림에는 글이 없다)
+json.dump({'preset': 'refined', 'blocks': [['chapter', '01', '시험 장'], ['para', '쪽 표지가 없는 설계서도 그려 보고 쪽수를 알린다.']]}, open(_np_spec, 'w', encoding='utf8'), ensure_ascii=False)
+_sf, _jr = os.path.join(tmp, 'fakefit', 'spec.hwpx'), os.path.join(tmp, 'fakefit', 'spec.result.json')
+os.makedirs(os.path.dirname(_sf), exist_ok=True)
+o, rc = run(T('build.py'), _np_spec, _sf, '--fit', '--json-result', _jr, env={'GOSU_RENDER_CMD': _cmd})
+_r = json.load(open(_jr, encoding='utf8')) if os.path.exists(_jr) else {}
+check('설계서 --fit: 렌더러 쪽수(pages 2, renderer)를 알리고, 쪽 표지가 없으면 쪽 채움만 건너뜀', rc == 0 and _r.get('fitted') is True and _r.get('pages') == 2
+      and _r.get('pages_from') == 'renderer' and any('쪽 표지' in m for m in _r.get('messages', [])) and not glob.glob(os.path.join(tmp, 'fakefit', 'spec_*')),
+      f'{rc} {_r} {o[-300:]}')
+_pp = os.path.join(tmp, 'nofit', 'preview.pdf')
+o, rc = run(T('preview_pdf.py'), files[0], _pp, env={'GOSU_RENDER_CMD': _cmd})
+check('다른 명령의 쪽 그림으로 미리 보기 PDF', rc == 0 and os.path.exists(_pp), f'{rc} {o[-300:]}')
+
 sys.path.insert(0, T()); import make_bundle as _mb
 _bf = _mb.files()
 check('배포 묶음: SKILL.md 있음, 플러그인 설정·README 그림 없음(Claude 앱이 받는 꼴)', 'SKILL.md' in _bf and not any(f.startswith(('.claude-plugin/', 'docs/images/')) for f in _bf),
@@ -377,10 +443,77 @@ try:
 except ImportError:
     pass
 
+print('4-3. 학습지(활동지·형성평가지)')
+from lxml import etree as _et
+_NS = {'hp': 'http://www.hancom.co.kr/hwpml/2011/paragraph', 'hh': 'http://www.hancom.co.kr/hwpml/2011/head', 'hc': 'http://www.hancom.co.kr/hwpml/2011/core'}
+
+
+def _school(path):
+    """(본문 나무, 테두리 번호 → {변: (종류, 굵기), fill: 바탕색})"""
+    z = _zf.ZipFile(path)
+    sec, hd = _et.fromstring(z.read('Contents/section0.xml')), _et.fromstring(z.read('Contents/header.xml'))
+    bfs = {}
+    for b in hd.iterfind('.//hh:borderFill', _NS):
+        e = {s: (b.find('hh:' + s + 'Border', _NS).get('type'), b.find('hh:' + s + 'Border', _NS).get('width')) for s in ('left', 'right', 'top', 'bottom')}
+        w = b.find('.//hc:winBrush', _NS)
+        e['fill'] = w.get('faceColor') if w is not None else None
+        bfs[b.get('id')] = e
+    return sec, bfs
+
+
+def _areas(sec, bfs):
+    """쓰는 자리: 칸이 하나뿐인 열의 빈 표. 모두 바탕 없이 위아래 굵은 선(0.5mm)만 있으면 그 수를, 아니면 -1."""
+    n = 0
+    for t in sec.iter('{%s}tbl' % _NS['hp']):
+        tcs = t.findall('.//hp:tc', _NS)
+        if t.get('colCnt') != '1' or any(''.join(x.itertext()).strip() for x in tcs):
+            continue
+        a, z_ = bfs[tcs[0].get('borderFillIDRef')], bfs[tcs[-1].get('borderFillIDRef')]
+        ok = all(bfs[c.get('borderFillIDRef')]['fill'] is None and bfs[c.get('borderFillIDRef')]['left'][0] == 'NONE' and c.get('header') == '0' for c in tcs)
+        if not (ok and a['top'] == ('SOLID', '0.5 mm') and z_['bottom'] == ('SOLID', '0.5 mm')):
+            return -1
+        n += 1
+    return n
+
+
+_sch = {}
+for name, script in (('worksheet', 'make_worksheet.py'), ('formative', 'make_formative.py')):
+    out = os.path.join(tmp, f'{name}.hwpx')
+    o, rc = run(S(script), out)
+    check(f'학습지 견본 {script}', rc == 0 and os.path.exists(out), o[-300:])
+    if rc:
+        continue
+    _sch[name] = out
+    o, rc = run(T('lint_hwpx.py'), out); check(f'학습지 구조 {name}.hwpx', o.endswith('OK'), o[-300:])
+    o, rc = run(T('check_design.py'), out); check(f'학습지 디자인 {name}.hwpx', rc == 0 and last_num(o, '고칠 것') == 0, o[-300:])
+    o, rc = run(T('build.py'), S(f'spec_{name}.json'), os.path.join(tmp, f'spec_{name}.hwpx'), '--check')
+    check(f'학습지 JSON 설계서 spec_{name}.json: 만들고 점검(고칠 것 0, 쪽 어림이 활동 쪽 아래 빈 곳을 탓하지 않음)', rc == 0 and '고칠 것 0' in o, o[-400:])
+if 'formative' in _sch:
+    _sec, _bfs = _school(_sch['formative'])
+    _ps = [p for p in _sec.iter('{%s}p' % _NS['hp'])]
+    _txt = lambda p: ''.join(t.text or '' for t in p.iterfind('hp:run/hp:t', _NS))
+    _ch = [p for p in _ps if _txt(p)[:1] and _txt(p)[:1] in '①②③④⑤']
+    check('형성평가: 선택지는 한 줄에 하나(문단 25개, 문단 안 줄 바꿈 없음)', len(_ch) == 25 and not any(p.find('.//hp:lineBreak', _NS) is not None for p in _ch), str(len(_ch)))
+    _cp = _sec.find('.//hp:colPr[@colCount="2"]', _NS)
+    check('형성평가: 두 단, 사이 세로선', _cp is not None and _cp.find('hp:colLine', _NS) is not None)
+    check('형성평가: 답 칸 5개가 머리 줄이 아닌 위아래 굵은 선 칸', _areas(_sec, _bfs) == 5, str(_areas(_sec, _bfs)))
+    _kp = [p for p in _ps if p.get('pageBreak') == '1']
+    check('형성평가: 정답 및 해설은 새 쪽, 한 단', len(_kp) == 1 and '정답 및 해설' in _txt(_kp[0]) and _kp[0].find('.//hp:colPr[@colCount="1"]', _NS) is not None)
+if 'worksheet' in _sch:
+    _sec, _bfs = _school(_sch['worksheet'])
+    _kp = [p for p in _sec.iter('{%s}p' % _NS['hp']) if p.get('pageBreak') == '1']
+    check('활동지: 둘째·셋째 큰 활동은 새 쪽에서', len(_kp) == 2 and all(p.find('.//hp:tbl', _NS) is not None for p in _kp), str(len(_kp)))
+    check('활동지: 쓰는 자리 7개가 위아래 굵은 선 칸', _areas(_sec, _bfs) == 7, str(_areas(_sec, _bfs)))
+    _pn = _sec.find('.//hp:pageNum', _NS)
+    check('활동지: 머리말과 숫자만 쓴 쪽 번호', _pn is not None and _pn.get('sideChar') == '' and _sec.find('.//hp:header', _NS) is not None)
+o, rc = run(T('build.py'), '--parts')
+check('부품 목록에 학습지 부품', all(f'\n{n}(' in '\n' + o for n in ('sheet_head', 'goal', 'step_head', 'step_band', 'mini_head', 'tag_box', 'poem', 'rule_table',
+                                                                     'write_area', 'question', 'self_check', 'key_title', 'answer_key')), o[:200])
+
 if '--render' in sys.argv:
     print('5. 렌더러')
     www = os.environ.get('RHWP_WWW', T('rhwp_www'))
-    if not os.path.exists(os.path.join(www, 'rhwp.js')):
+    if not (os.environ.get('GOSU_RENDER_CMD') or os.path.exists(os.path.join(www, 'rhwp.js'))):
         check('렌더러 준비(bash tools/setup_renderer.sh)', False, 'rhwp.js 없음')
     else:
         o, rc = run(T('render.py'), files[0], os.path.join(tmp, 'r')); check('견본 그리기', bool(re.search(r'pages \d+', o)), o[-200:])
@@ -393,9 +526,19 @@ if '--render' in sys.argv:
         o, rc = run(T('render.py'), os.path.join(tmp, 'news.hwpx'), os.path.join(tmp, 'rn')); check('소식지 견본: 두 단으로 2쪽(빈 쪽 없음)', 'pages 2' in o, o[-200:])
         o, rc = run(T('autofit.py'), S('make_letter.py'), os.path.join(tmp, 'fit', 'letter.hwpx'))
         check('가정통신문 쪽 채움(늘림 자리): 1쪽으로 끝남', bool(re.findall(r'쪽수 1\(넓힌 판 1\)', o)) and '?' not in o.split('\n')[-2], o[-300:])
+        _sf, _jr = os.path.join(tmp, 'fit', 'spec_letter.hwpx'), os.path.join(tmp, 'fit', 'spec_letter.result.json')
+        o, rc = run(T('build.py'), S('spec_letter.json'), _sf, '--fit', '--check', '--json-result', _jr)
+        _r = json.load(open(_jr, encoding='utf8')) if os.path.exists(_jr) else {}
+        _fl = [l for l in o.split('\n') if re.match(r'\[\d+\] 쪽수', l)]
+        check('설계서 --fit: 쪽을 채우고 렌더러로 센 쪽수를 알림(점검도 렌더러로)', rc == 0 and _r.get('fitted') is True and _r.get('pages_from') == 'renderer'
+              and bool(_fl) and f'쪽수 {_r.get("pages")}(넓힌 판 {_r.get("pages")})' in _fl[-1] and '?' not in _fl[-1]
+              and f'{_r.get("pages")}쪽' in o.split('쪽수(렌더러 기준)')[-1][:40] and (_r.get('check') or {}).get('must_fix') == 0, f'{rc} {_r} {o[-400:]}')
         rd = os.path.join(tmp, 'rb')
         o, rc = run(T('render.py'), os.path.join(tmp, 'fit', 'letter.hwpx'), rd, env={'PNG': '1'})
         o, rc = run(T('check_blank.py'), rd); check('빈 자리 점검이 돈다', '빈 자리 점검' in o, o[-200:])
+        for name, n in (('worksheet', 3), ('formative', 2)):
+            if name in _sch:
+                o, rc = run(T('render.py'), _sch[name], os.path.join(tmp, 'r' + name)); check(f'학습지 견본 {name}: {n}쪽', f'pages {n}' in o, o[-200:])
 
 shutil.rmtree(tmp, ignore_errors=True)
 print(f'\n{sum(res)}/{len(res)} 통과' + ('' if all(res) else ' · 실패한 항목을 고친 뒤 다시 돌린다'))

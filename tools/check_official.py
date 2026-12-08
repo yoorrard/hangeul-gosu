@@ -5,12 +5,13 @@ python3 tools/check_official.py file.hwpx|file.txt [--letter]
 근거는 rules/official-doc.md에 있다(행정업무의 운영 및 혁신에 관한 규정과 시행규칙, 행정업무운영 편람).
 --letter: 기안문·시행문·가정통신문처럼 공문 꼴인 문서. 금액의 한글 병기, '붙임', '끝.' 표시도 본다.
 계획서·보고서는 기관이나 요강이 정한 표기가 있으면 그것이 먼저다."""
-import sys, re, os, subprocess
+import sys, re, os
+import utf8io; utf8io.stdio()      # 윈도 기본 코드 페이지(cp949)에서도 한글 출력이 깨지지 않게
 src = sys.argv[1]
 LETTER = '--letter' in sys.argv
 here = os.path.dirname(os.path.abspath(__file__))
 if not os.path.exists(src): sys.exit(f'파일이 없습니다: {src}')
-text = subprocess.run([sys.executable, os.path.join(here, 'dumptext.py'), src], capture_output=True, text=True).stdout if src.endswith('.hwpx') \
+text = utf8io.run([sys.executable, os.path.join(here, 'dumptext.py'), src]).stdout if src.endswith('.hwpx') \
     else open(src, encoding='utf8').read()
 lines = [l for l in text.split('\n') if l.strip()]
 LV = [(1, r'\d{1,2}\.(?=\s)'), (2, r'[가나다라마바사아자차카타파하]\.(?=\s)'), (3, r'\d{1,2}\)(?=\s)'), (4, r'[가나다라마바사아자차카타파하]\)(?=\s)'),
@@ -26,13 +27,17 @@ def level(l):
 
 
 print('== 항목 기호의 차례(1. → 가. → 1) → 가) → (1) → (가) → ① → ㉮) ==')
-n1, prev = 0, None
+n1, prev, q1 = 0, None, ''
 for l in lines:
     if l.lstrip()[:1] in '▦◇◈†':      # 표·도형·캡션·각주 안은 따로 센다
         prev = None; continue
     lv = level(l)
     if lv is None:
         continue
+    if lv == 7 and prev == 1 and re.search(r'\?$|\[[^\]]{2,4}형\]', q1):      # 평가지의 물음 아래 선택지(①~⑤)는 항목 차례가 아니다
+        prev = lv; continue
+    if lv == 1:
+        q1 = l.strip()
     if prev is not None and lv > prev + 1:
         n1 += 1; print(f'  {NAME[prev]} 아래에 {NAME[lv]}: 사이의 {NAME[prev + 1]} 단계를 건너뜀 | {l.strip()[:40]}')
     prev = lv

@@ -34,6 +34,8 @@ description: 한글(HWPX) 문서(보고서·계획서·제안서·공문·보도
 | 소식지, 뉴스레터, 사보, 학급 신문 | 소식지 | `make_news.py` | casual |
 | 행사 안내, 프로그램 안내, 초대장 | 행사 안내 | `make_guide.py` | casual |
 | 안내 책자, 이용 안내, 생활 안내, 연수·교육 안내 | 안내 책자 | `make_guide.py`(표지 + 쪽), 한 장이면 `make_letter.py` | casual |
+| 활동지, 학습지, 워크시트 | 활동지 | `make_worksheet.py`(큰 활동마다 새 쪽, 답 길이만큼 쓰는 자리, 자기 점검). 짜임과 물음 규칙은 `rules/content.md` '활동지·형성평가지' | school |
+| 형성평가, 형성평가지, 쪽지 시험, 확인 문제 | 형성평가지 | `make_formative.py`(두 단, 선택지는 한 줄에 하나, 새 쪽에 정답 및 해설). 물음 하나에 목표 하나, 오답은 실제 오해로 | school |
 | 보도자료, 보도 참고자료 | 보도자료 | 견본 없음. 맨 위 '보도자료'와 기관 이름 → 보도 시점·배포 일시·담당·연락처 표(`keyvalue`) → 제목 → 부제 '-' 두세 줄 → □ 본문(인용은 끝 쪽) → 붙임 | formal |
 
 갈래가 둘로 읽히면(예: "운영 결과를 주민·학부모에게 알리는 글"은 안내문) 읽는 사람과 보내는 방식으로 고르고, 무엇으로 골랐는지 전달할 때 한 줄로 밝힌다.
@@ -60,12 +62,12 @@ description: 한글(HWPX) 문서(보고서·계획서·제안서·공문·보도
 
 ## 준비(처음 한 번)
 
-엔진은 파이썬 3.10 이상과 꾸러미 몇 개(Pillow, lxml, resvg-py, qrcode, numpy, olefile, pypdf, xlrd, python-hwpx)를 쓴다. `python3 -c "import lxml, PIL, resvg_py"`가 실패하면 이 스킬 폴더에서 `pip install -r requirements.txt`를 돌린다. 인터넷이 막힌 코드 실행 환경(ChatGPT 등)에서는 오프라인 묶음 폴더에서 `pip install --no-index --find-links wheels resvg-py qrcode olefile pypdf xlrd python-hwpx`(Pillow·lxml·numpy는 그런 곳에 이미 있다). 쪽을 아래까지 자동으로 채우는 렌더러는 셸과 인터넷이 있는 곳에서 `bash tools/setup_renderer.sh`로 한 번 준비한다(없으면 쪽 채움을 건너뛰고 한글에서 확인하라고 알린다).
+엔진은 파이썬 3.10 이상과 꾸러미 몇 개(Pillow, lxml, resvg-py, qrcode, numpy, olefile, pypdf, xlrd, python-hwpx)를 쓴다. `python3 -c "import lxml, PIL, resvg_py"`가 실패하면 이 스킬 폴더에서 `pip install -r requirements.txt`를 돌린다. 인터넷이 막힌 코드 실행 환경(ChatGPT 등)에서는 오프라인 묶음 폴더에서 `pip install --no-index --find-links wheels resvg-py qrcode olefile pypdf xlrd python-hwpx`(Pillow·lxml·numpy는 그런 곳에 이미 있다). 쪽을 아래까지 자동으로 채우는 렌더러는 셸과 인터넷이 있는 곳에서 `bash tools/setup_renderer.sh`로 한 번 준비한다(없으면 쪽 채움을 건너뛰고 한글에서 확인하라고 알린다). 환경 변수 `GOSU_RENDER_CMD`(JSON 배열, 또는 `{"cmd": [...], "env": {...}}`)가 있으면 크롬 대신 그 명령으로 쪽을 그린다(`refs/external-tools.md`).
 
 ## 작업 순서
 
 1. **요구 조건을 받는다.** 무슨 일인지(위 표) 먼저 가린다. 문서 유형, 쪽수 제한, 정해진 목차·양식, 심사 기준, 글꼴·여백 제한, 제출 형식. 받은 조건은 `templates/doc.json`에 옮겨 적는다. 정해 주지 않은 것은 `refs/doc-profiles.md`의 기본값을 쓰고 무엇을 가정했는지 말한다.
-2. **문서의 방향과 말투를 정한다.** (새로 만들 때) 누가 읽는가, 무엇을 설득하는가, 어떤 인상이어야 하는가. 그에 맞춰 프리셋을 고른다: `formal`(계획서·공문서형), `refined`(정책·연간 보고서), `casual`(안내문·소식지·행사 안내), `plain`(회의 자료·공문처럼 꾸밈 없이: 검정·회색, 장·절 제목이 표 아닌 문단). 세 프리셋은 색만 다른 것이 아니라 글꼴, 표지, 제목, 표, 숫자 줄, 인용의 생김새가 모두 다르다. 디자인 판단은 `rules/design.md`를 따른다(색 띠 카드·그림자·무지개 색·광고 문구 투를 쓰지 않는다).
+2. **문서의 방향과 말투를 정한다.** (새로 만들 때) 누가 읽는가, 무엇을 설득하는가, 어떤 인상이어야 하는가. 그에 맞춰 프리셋을 고른다: `formal`(계획서·공문서형), `refined`(정책·연간 보고서), `casual`(안내문·소식지·행사 안내), `plain`(회의 자료·공문처럼 꾸밈 없이: 검정·회색, 장·절 제목이 표 아닌 문단), 표지 없는 개조식 보고서(추진계획·검토 보고·연수 계획)는 `report-box`(겹밑줄 제목 + 요약 상자, `samples/make_report_box.py`)나 `report-band`(두 색 굵은 띠 제목, `samples/make_report_band.py`). 세 프리셋은 색만 다른 것이 아니라 글꼴, 표지, 제목, 표, 숫자 줄, 인용의 생김새가 모두 다르다. 디자인 판단은 `rules/design.md`를 따른다(색 띠 카드·그림자·무지개 색·광고 문구 투를 쓰지 않는다).
 3. **근거와 용어를 먼저 정리한다.** 근거 대장(`templates/evidence-ledger.md`), 용어 근거표(`templates/terms-table.md`), 심사 기준 대응표(`templates/criteria-map.md`)를 만든다. 수치는 받은 자료에 있는 것만 쓴다. 없는 수치는 `b.unsure('○○')`로 빨갛게 남긴다. 지어내지 않는다.
 4. **구성안을 쪽 단위로 짠다.** 쪽마다 무엇이 들어가는지, 어디서 쪽이 바뀌는지 먼저 정한다(`rules/layout.md`). 사용자가 정한 목차·쪽수·형식이 있으면 그대로 두고, 정하지 않은 자리에 `rules/content.md`의 기준을 쓴다: 한 쪽에 형식 두 가지 이상(서술 + 표, 개조식 + 도식, 표 + 그래프, 사진 + 설명), 쪽마다 눈이 먼저 가는 것 하나, 그래프·표 뒤에는 해석 한두 줄.
 5. **내용 파일과 조판 코드를 나눠 쓴다.** 같은 갈래 견본(위 표)을 복사하고 `docs/engine.md`의 부품으로 짠다. 글은 내용 파일에, 조판은 `Book` 부품 호출로. 합의·확정된 문구는 `locked.txt`에 적어 두고 바꾸지 않는다.

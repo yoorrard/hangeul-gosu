@@ -20,7 +20,7 @@
 - 있는 문서 고치기: python3 tools/fill_form.py 원본.hwpx 결과.hwpx --replace "전" "후" 뒤 python3 tools/difftext.py 원본.hwpx 결과.hwpx 로 바뀐 곳만 확인한다.
 - 예시 문서 모양으로 새로 쓰기: python3 tools/like.py 예시.hwpx --show 로 문단 종류를 보고, 한 줄 한 문단의 내용 파일(# 제목, > 날짜 줄, Ⅰ., □, ㅇ, -, | 표 |, 붙임)을 써서 python3 tools/like.py 예시.hwpx 내용.txt 결과.hwpx.
 - 점검만 해 달라면 python3 tools/check_all.py 문서.hwpx --no-render 결과를 목록으로 주고 고치지 않는다.
-- 문서 갈래는 사용자가 쓴 말로 정하고 같은 갈래의 견본을 쓴다(계획서 make_plan·make_paged, 결과 보고서 make_report, 기관 보고서 make_memo, 공문 make_official, 안내문·가정통신문 make_letter, 소식지 make_news, 행사 안내·안내 책자 make_guide).
+- 문서 갈래는 사용자가 쓴 말로 정하고 같은 갈래의 견본을 쓴다(계획서 make_plan·make_paged, 결과 보고서 make_report, 기관 보고서 make_memo, 공문 make_official, 안내문·가정통신문 make_letter, 소식지 make_news, 행사 안내·안내 책자 make_guide, 활동지 make_worksheet, 형성평가지 make_formative).
 - 사용자가 표지·차례·그림 없이, 쪽수, 목차, 글꼴, 일하는 순서(구성안 먼저 등)를 정했으면 그대로 따른다. 쪽을 채우려고 주지 않은 내용을 더하지 않는다.
 
 새로 만들기

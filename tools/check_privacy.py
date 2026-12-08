@@ -4,11 +4,12 @@ python3 tools/check_privacy.py file.hwpx|file.txt
 
 찾는 것: 주민등록번호 꼴, 휴대전화·전화번호, 전자우편, 학년·반(번호)과 함께 적힌 이름, 생년월일, 도로명 주소 꼴.
 HWPX이면 문서에 든 그림 파일 수와 찍은 곳(GPS) 정보가 남은 사진도 알려 준다(사진 속 얼굴·이름표, 촬영·게시 동의, 삽화·아이콘의 라이선스는 templates/asset-ledger.md에 적어 확인한다)."""
-import sys, re, os, subprocess, zipfile
+import sys, re, os, zipfile
+import utf8io; utf8io.stdio()      # 윈도 기본 코드 페이지(cp949)에서도 한글 출력이 깨지지 않게
 src = sys.argv[1]
 here = os.path.dirname(os.path.abspath(__file__))
 if not os.path.exists(src): sys.exit(f'파일이 없습니다: {src}')
-text = subprocess.run([sys.executable, os.path.join(here, 'dumptext.py'), src], capture_output=True, text=True).stdout if src.endswith('.hwpx') \
+text = utf8io.run([sys.executable, os.path.join(here, 'dumptext.py'), src]).stdout if src.endswith('.hwpx') \
     else open(src, encoding='utf8').read()
 PAT = [
     ('주민등록번호 꼴', r'(?<!\d)\d{6}\s?-\s?[1-4]\d{6}(?!\d)', True),

@@ -8,7 +8,8 @@
 - 배포용·암호 문서는 못 바꾼다. 바꾼 파일도 한글에서 한 번 열어 모양이 같은지 본다.
 - 바꾸지 못하면 한글에서 '다른 이름으로 저장 → HWPX'로 저장해 달라고 한다. 그 전에 양식을 버리고 새로 짜지 않는다.
 """
-import sys, os, subprocess
+import sys, os
+import utf8io      # 윈도 기본 코드 페이지(cp949)에서도 다른 도구와 UTF-8로 주고받게
 
 
 def convert(src, dst=None):
@@ -18,7 +19,7 @@ def convert(src, dst=None):
             'sys.path = [p for p in sys.path if not p.rstrip("/").endswith(("engine", "tools")) and p not in ("", ".")]\n'
             'from hwpx.document import HwpxDocument\n'
             'd = HwpxDocument.open(sys.argv[1]); d.save(sys.argv[2])\n')
-    r = subprocess.run([sys.executable, '-c', code, os.path.abspath(src), os.path.abspath(dst)], capture_output=True, text=True, cwd='/')
+    r = utf8io.run([sys.executable, '-c', code, os.path.abspath(src), os.path.abspath(dst)], cwd='/')
     if r.returncode or not os.path.exists(dst):
         err = (r.stderr or r.stdout).strip().splitlines()[-1:] or ['']
         hint = ('python-hwpx가 없습니다: pip install python-hwpx(인터넷이 없으면 오프라인 묶음 폴더에서 pip install --no-index --find-links wheels python-hwpx)' if 'No module named' in err[0] else err[0][:200])
@@ -35,6 +36,7 @@ def ensure_hwpx(path, workdir=None):
 
 
 if __name__ == '__main__':
+    utf8io.stdio()
     if len(sys.argv) < 2: sys.exit(__doc__)
     try:
         print('바꿈 →', convert(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else None))

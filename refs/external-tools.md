@@ -25,6 +25,22 @@ python3 tools/render.py out/plan.hwpx out/render      # PNG=1이면 PNG도 만�
 한글과 줄 높이·글자 폭이 조금 다르므로 렌더러 결과는 초벌 확인으로만 쓴다. 잰 차이는 `refs/calibration.md`에 있다.
 rhwp 파일은 저장소에 넣지 않는다(MIT 라이선스의 남의 코드라 각자 내려받는다).
 
+#### 다른 쪽 그리기 명령(`GOSU_RENDER_CMD`)
+
+크롬·playwright를 깔 수 없는 곳에서는 쪽 그림을 그리는 다른 명령을 환경 변수 `GOSU_RENDER_CMD`에 JSON 배열로 준다. 이 값이 있으면 `tools/render.py`는 크롬을 띄우지 않고 그 명령을 부른다.
+
+```bash
+GOSU_RENDER_CMD='["node", "render.mjs"]' python3 tools/render.py out/plan.hwpx out/render
+GOSU_RENDER_CMD='{"cmd": ["app.exe", "render.js"], "env": {"ELECTRON_RUN_AS_NODE": "1"}}' python3 tools/render.py out/plan.hwpx out/render
+```
+
+- 렌더러를 특별한 환경 변수로 띄워야 하면 `{"cmd": [...], "env": {"이름": "값"}}` 꼴로 준다. `env`는 그 명령에만 더해진다. 예를 들어 앱의 Electron을 `ELECTRON_RUN_AS_NODE=1`로 Node처럼 돌리면, 브라우저 모드가 뜨지 못하는 격리 환경(샌드박스)에서도 쪽을 그릴 수 있다.
+
+- `render.py`는 배열 뒤에 `<hwpx 경로> <출력 폴더>`를 붙여 셸 없이 실행한다(경로에 빈칸이 있어도 된다).
+- 그 명령은 `pages N`을 한 줄 찍고(빈 줄은 넘긴다), 출력 폴더에 쪽마다 `r00.svg`, `r01.svg` …(0부터, 두 자리)를 쓴다. SVG만 쓰면 된다.
+- `PNG=1`이면 PNG는 `render.py`가 resvg-py로 만든다. 글꼴은 그 컴퓨터에 깔린 것(맑은 고딕, Apple SD Gothic Neo, Noto Sans KR 등 렌더러가 적어 둔 대신할 글꼴)으로 그린다. 크롬 쪽처럼 한컴 전용 글꼴을 굵기별 Pretendard로 잇지는 않아 제목 글꼴이 덜 굵어 보일 수 있다. 글자 자리는 렌더러가 정하므로 줄 나눔·쪽 나눔은 같다. `RHWP_WWW` 폴더의 ttf·otf는 함께 불러온다(woff·woff2는 읽지 못한다).
+- 값이 JSON 배열이나 위 꼴이 아니거나(`cmd`는 비지 않은 문자열 배열, `env`는 문자열→문자열), 명령이 실패하거나, 쪽 그림을 하나도 쓰지 않으면 `render.py`는 알리고 0이 아닌 값으로 끝난다. 이때 `autofit.py`·`toc.py`는 문서를 채움 없이 남기고 건너뛰었다고 알린다.
+
 ## 2. 삽화·그림
 
 | 도구 | 쓰임 | 지킬 것 |

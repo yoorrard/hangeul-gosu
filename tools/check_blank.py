@@ -12,6 +12,7 @@
 import sys, os, glob, argparse
 from PIL import Image
 import numpy as np
+import utf8io; utf8io.stdio()      # 윈도 기본 코드 페이지(cp949)에서도 한글 출력이 깨지지 않게
 
 ap = argparse.ArgumentParser()
 ap.add_argument('dir'); ap.add_argument('--min', default='45x30'); ap.add_argument('--skip', type=int, default=0)

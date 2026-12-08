@@ -7,11 +7,12 @@ python3 tools/check_refs.py file.hwpx|file.txt
 3) 참고문헌에 있는데 본문에서 한 번도 부르지 않은 문헌
 4) 참고문헌 가운데 [확인] 표시가 남은 것
 참고문헌 목록은 '참고문헌'(또는 '참고 문헌', '참고자료') 제목 다음부터 문서 끝까지로 본다. 저자는 첫 저자만 견준다."""
-import sys, re, os, subprocess
+import sys, re, os
+import utf8io; utf8io.stdio()      # 윈도 기본 코드 페이지(cp949)에서도 한글 출력이 깨지지 않게
 src = sys.argv[1]
 here = os.path.dirname(os.path.abspath(__file__))
 if not os.path.exists(src): sys.exit(f'파일이 없습니다: {src}')
-text = subprocess.run([sys.executable, os.path.join(here, 'dumptext.py'), src], capture_output=True, text=True).stdout if src.endswith('.hwpx') \
+text = utf8io.run([sys.executable, os.path.join(here, 'dumptext.py'), src]).stdout if src.endswith('.hwpx') \
     else open(src, encoding='utf8').read()
 lines = text.split('\n')
 at = None

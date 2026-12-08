@@ -5,8 +5,9 @@ import sys, os, re, glob, os, html, json
 D = sys.argv[1]; MAXC = int(sys.argv[2]) if len(sys.argv) > 2 else 3
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import svgtext
+import utf8io; utf8io.stdio()      # 윈도 기본 코드 페이지(cp949)에서도 한글 출력이 깨지지 않게
 def lines_of(f):
-    return svgtext.lines(open(f).read())
+    return svgtext.lines(open(f, encoding='utf8').read())
 out = []
 for f in sorted(glob.glob(os.path.join(D, 'r*.svg')))[1:]:
     L = lines_of(f)
@@ -25,4 +26,4 @@ for f in sorted(glob.glob(os.path.join(D, 'r*.svg')))[1:]:
         out.append((os.path.basename(f)[1:3], at[-12:], bt))
 for p, a, b in out: print(p, '…' + a, '/', b)
 print('tails', len(out))
-json.dump(out, open(os.path.join(D, 'tails.json'), 'w'), ensure_ascii=False)
+json.dump(out, open(os.path.join(D, 'tails.json'), 'w', encoding='utf8'), ensure_ascii=False)

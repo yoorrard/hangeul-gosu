@@ -25,9 +25,10 @@
 - 옛 형식(doc, xls, ppt)은 리브레오피스(soffice)가 있으면 바꿔서 읽는다. xls는 xlrd가 있으면 그것으로 읽는다.
 - 이 도구는 읽기만 한다. HWP 양식을 채울 때는 tools/fill_form.py에 .hwp를 그대로 준다(HWPX로 바꿔 채운다).
 """
-import sys, os, re, io, csv, json, zlib, struct, shutil, zipfile, tempfile, subprocess, datetime
+import sys, os, re, io, csv, json, zlib, struct, shutil, zipfile, tempfile, subprocess, datetime, pathlib
 import xml.etree.ElementTree as ET
 from html.parser import HTMLParser
+import utf8io      # 윈도 기본 코드 페이지(cp949)에서도 다른 도구와 UTF-8로 주고받게
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 MAX_FILE = 300 * 1024 * 1024          # 이보다 큰 파일은 읽지 않는다
@@ -185,7 +186,7 @@ def read_hwp(path, opt):
 
 def read_hwpx(path, opt):
     r = Result('한글 문서(HWPX)')
-    r.lines.append(subprocess.run([sys.executable, os.path.join(HERE, 'dumptext.py'), path], capture_output=True, text=True).stdout.rstrip())
+    r.lines.append(utf8io.run([sys.executable, os.path.join(HERE, 'dumptext.py'), path]).stdout.rstrip())
     z = Zip(path)
     secs = sorted((n for n in z.names if re.match(r'Contents/section\d+\.xml$', n)), key=lambda n: int(re.findall(r'\d+', n)[0]))
     k = 0
@@ -208,14 +209,14 @@ def _has_ocr():
     if not shutil.which('tesseract'):
         return False
     try:
-        out = subprocess.run(['tesseract', '--list-langs'], capture_output=True, text=True, timeout=30).stdout
+        out = utf8io.run(['tesseract', '--list-langs'], timeout=30).stdout
     except Exception:
         return False
     return 'kor' in out.split()
 
 
 def _ocr(img_path):
-    p = subprocess.run(['tesseract', img_path, 'stdout', '-l', 'kor+eng', '--psm', '3'], capture_output=True, text=True, timeout=180)
+    p = utf8io.run(['tesseract', img_path, 'stdout', '-l', 'kor+eng', '--psm', '3'], timeout=180)
     return re.sub(r'\n{3,}', '\n\n', p.stdout).strip()
 
 
@@ -224,7 +225,7 @@ def read_pdf(path, opt):
     try:
         from pypdf import PdfReader
     except ImportError:
-        p = subprocess.run(['pdftotext', '-layout', path, '-'], capture_output=True, text=True)
+        p = utf8io.run(['pdftotext', '-enc', 'UTF-8', '-layout', path, '-'])
         if p.returncode:
             raise ValueError('pypdf나 pdftotext가 필요합니다: pip install pypdf')
         r.lines.append(p.stdout)
@@ -952,7 +953,7 @@ def _soffice(path, to, r):
     out = tempfile.mkdtemp()
     prof = tempfile.mkdtemp()
     try:
-        subprocess.run([exe, f'-env:UserInstallation=file://{prof}', '--headless', '--norestore', '--convert-to', to, '--outdir', out, path],
+        subprocess.run([exe, '-env:UserInstallation=' + pathlib.Path(prof).as_uri(), '--headless', '--norestore', '--convert-to', to, '--outdir', out, path],
                        capture_output=True, timeout=240)
     except subprocess.TimeoutExpired:
         return None
@@ -1256,4 +1257,5 @@ def main():
 
 
 if __name__ == '__main__':
+    utf8io.stdio()
     main()
