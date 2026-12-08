@@ -29,6 +29,7 @@ description: 한글(HWPX) 문서(보고서·계획서·제안서·공문·보도
 | 계획서, 운영 계획, 사업 계획, 제안서, 공모 | 계획서 | `make_plan.py`(10쪽 안팎), `make_paged.py`(2쪽), `make_diagrams.py`(도식 많은 사업 계획) | formal / refined |
 | 결과 보고서, 운영 보고서, 실적 보고 | 결과 보고서 | `make_report.py` | refined |
 | 내부 보고서, 보고, 검토 보고, 회의 자료 | 기관 보고서 | `make_memo.py`, 꾸밈 없이·표 하나만이면 `Book(preset='plain')` | formal / plain |
+| 추진계획, 개조식 보고서, 연수 계획(표지 없이 Ⅰ Ⅱ Ⅲ 개조식) | 개조식 보고서 | `make_report_box.py`(겹밑줄 제목 + 요약 상자), `make_report_band.py`(두 색 굵은 띠 제목 + 부서 이름) | report-box / report-band |
 | 공문, 기안문, 시행문 | 공문 | `make_official.py` | plain |
 | 안내문, 안내장, 공지, 알림, 가정통신문 | 안내문(한 장) | `make_letter.py`(인사말·회신서는 받는 사람에 맞게 바꾸거나 뺀다) | casual, 사내·기관 공지는 formal(같은 부품이 단정한 꼴로 바뀐다: 아이콘 안내 줄은 표, 단계는 흐름도) |
 | 소식지, 뉴스레터, 사보, 학급 신문 | 소식지 | `make_news.py` | casual |
