@@ -443,7 +443,7 @@ try:
 except ImportError:
     pass
 
-print('4-2. 학습지(활동지·형성평가지)')
+print('4-3. 학습지(활동지·형성평가지)')
 from lxml import etree as _et
 _NS = {'hp': 'http://www.hancom.co.kr/hwpml/2011/paragraph', 'hh': 'http://www.hancom.co.kr/hwpml/2011/head', 'hc': 'http://www.hancom.co.kr/hwpml/2011/core'}
 
