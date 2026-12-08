@@ -2,7 +2,7 @@
 """자체 시험: 견본을 새로 만들고 점검 도구가 제 일을 하는지 본다. 고친 뒤나 새 환경에서 한 번 돌린다.
     python3 tools/selftest.py [--render]
 --render: 렌더러가 준비되어 있으면 쪽수, 쪽 채움, 차례 쪽 번호까지 시험한다(몇 분 걸린다)."""
-import sys, os, re, json, tempfile, shutil
+import sys, os, re, json, glob, tempfile, shutil
 import utf8io; utf8io.stdio()      # 윈도 기본 코드 페이지(cp949)에서도 한글 출력이 깨지지 않게
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 T = lambda *a: os.path.join(ROOT, 'tools', *a)
@@ -165,6 +165,17 @@ o, rc = run(T('build.py'), S('spec_letter.json'), sj, '--check')
 check('JSON 설계서로 만들고 점검: 고칠 것 0', rc == 0 and os.path.exists(sj) and '고칠 것 0' in o, o[-300:])
 bad = os.path.join(tmp, 'bad_spec.json'); json.dump({'blocks': [['no_such_part', 'x']]}, open(bad, 'w', encoding='utf8'))
 o, rc = run(T('build.py'), bad, os.path.join(tmp, 'bad.hwpx')); check('없는 부품은 알기 쉬운 말로 멈춤', rc != 0 and '없는 부품' in o, o[-200:])
+_jr = os.path.join(tmp, 'bad.result.json')
+o, rc = run(T('build.py'), bad, os.path.join(tmp, 'bad.hwpx'), '--json-result', _jr)
+_r = json.load(open(_jr, encoding='utf8')) if os.path.exists(_jr) else {}
+check('설계서 결과 JSON: 만들지 못하면 ok=false와 까닭', rc != 0 and _r.get('ok') is False and any('없는 부품' in m for m in _r.get('messages', [])), f'{rc} {_r}')
+_sj2, _jr = os.path.join(tmp, 'spec_letter2.hwpx'), os.path.join(tmp, 'spec_letter2.result.json')
+o, rc = run(T('build.py'), S('spec_letter.json'), _sj2, '--check', '--json-result', _jr)
+_r = json.load(open(_jr, encoding='utf8')) if os.path.exists(_jr) else {}
+_zs = lambda f: _zf.ZipFile(f).read('Contents/section0.xml')
+check('설계서 결과 JSON(--fit 없이): 채움 없음, 어림 쪽수, 점검 수, 문서는 그대로', rc == 0 and _r.get('ok') is True and _r.get('fitted') is False
+      and _r.get('pages_from') == 'estimate' and isinstance(_r.get('pages'), int) and _r.get('check') == {'must_fix': 0, 'to_review': _r['check']['to_review']}
+      and _zs(_sj2) == _zs(sj) and not os.path.exists(_sj2 + '.fit.json'), f'{rc} {_r} {o[-200:]}')
 msgs = [{'jsonrpc': '2.0', 'id': 1, 'method': 'initialize', 'params': {'protocolVersion': '2025-06-18'}}, {'jsonrpc': '2.0', 'method': 'notifications/initialized'},
         {'jsonrpc': '2.0', 'id': 2, 'method': 'tools/list'},
         {'jsonrpc': '2.0', 'id': 3, 'method': 'tools/call', 'params': {'name': 'build_document', 'arguments': {'spec': json.load(open(S('spec_letter.json'), encoding='utf8')),
@@ -401,6 +412,21 @@ check('다른 명령이 실패하면 알리고 멈춤', rc != 0 and '쪽 그림'
 _af = os.path.join(tmp, 'nofit', 'paged.hwpx')
 o, rc = run(T('autofit.py'), S('make_paged.py'), _af, '--tails', env={'GOSU_RENDER_CMD': _failcmd})
 check('렌더러가 실패해도 쪽 채움만 건너뛰고 문서는 만듦(autofit)', rc == 0 and os.path.exists(_af) and '쪽 채움을 건너' in o and 'Traceback' not in o, f'{rc} {o[-300:]}')
+_sf, _jr = os.path.join(tmp, 'nofit', 'spec.hwpx'), os.path.join(tmp, 'nofit', 'spec.result.json')
+o, rc = run(T('build.py'), S('spec_letter.json'), _sf, '--fit', '--json-result', _jr, env={'GOSU_RENDER_CMD': _failcmd})
+_r = json.load(open(_jr, encoding='utf8')) if os.path.exists(_jr) else {}
+check('설계서 --fit: 렌더러가 실패해도 문서는 채움 없이 만들고 0으로 끝남(fitted=false)', rc == 0 and os.path.exists(_sf) and _r.get('fitted') is False
+      and _r.get('pages_from') == 'estimate' and any('쪽 채움을 건너' in m for m in _r.get('messages', [])) and 'Traceback' not in o
+      and _zs(_sf) == _zs(sj) and not glob.glob(os.path.join(tmp, 'nofit', 'spec_*')), f'{rc} {_r} {o[-300:]}')
+_np_spec = os.path.join(tmp, 'nopage_spec.json')      # 쪽 표지 없는 설계서: 쪽 채움은 건너뛰고 꼬리 줄만 본다(가짜 렌더러의 쪽 그림에는 글이 없다)
+json.dump({'preset': 'refined', 'blocks': [['chapter', '01', '시험 장'], ['para', '쪽 표지가 없는 설계서도 그려 보고 쪽수를 알린다.']]}, open(_np_spec, 'w', encoding='utf8'), ensure_ascii=False)
+_sf, _jr = os.path.join(tmp, 'fakefit', 'spec.hwpx'), os.path.join(tmp, 'fakefit', 'spec.result.json')
+os.makedirs(os.path.dirname(_sf), exist_ok=True)
+o, rc = run(T('build.py'), _np_spec, _sf, '--fit', '--json-result', _jr, env={'GOSU_RENDER_CMD': _cmd})
+_r = json.load(open(_jr, encoding='utf8')) if os.path.exists(_jr) else {}
+check('설계서 --fit: 렌더러 쪽수(pages 2, renderer)를 알리고, 쪽 표지가 없으면 쪽 채움만 건너뜀', rc == 0 and _r.get('fitted') is True and _r.get('pages') == 2
+      and _r.get('pages_from') == 'renderer' and any('쪽 표지' in m for m in _r.get('messages', [])) and not glob.glob(os.path.join(tmp, 'fakefit', 'spec_*')),
+      f'{rc} {_r} {o[-300:]}')
 _pp = os.path.join(tmp, 'nofit', 'preview.pdf')
 o, rc = run(T('preview_pdf.py'), files[0], _pp, env={'GOSU_RENDER_CMD': _cmd})
 check('다른 명령의 쪽 그림으로 미리 보기 PDF', rc == 0 and os.path.exists(_pp), f'{rc} {o[-300:]}')
@@ -433,6 +459,13 @@ if '--render' in sys.argv:
         o, rc = run(T('render.py'), os.path.join(tmp, 'news.hwpx'), os.path.join(tmp, 'rn')); check('소식지 견본: 두 단으로 2쪽(빈 쪽 없음)', 'pages 2' in o, o[-200:])
         o, rc = run(T('autofit.py'), S('make_letter.py'), os.path.join(tmp, 'fit', 'letter.hwpx'))
         check('가정통신문 쪽 채움(늘림 자리): 1쪽으로 끝남', bool(re.findall(r'쪽수 1\(넓힌 판 1\)', o)) and '?' not in o.split('\n')[-2], o[-300:])
+        _sf, _jr = os.path.join(tmp, 'fit', 'spec_letter.hwpx'), os.path.join(tmp, 'fit', 'spec_letter.result.json')
+        o, rc = run(T('build.py'), S('spec_letter.json'), _sf, '--fit', '--check', '--json-result', _jr)
+        _r = json.load(open(_jr, encoding='utf8')) if os.path.exists(_jr) else {}
+        _fl = [l for l in o.split('\n') if re.match(r'\[\d+\] 쪽수', l)]
+        check('설계서 --fit: 쪽을 채우고 렌더러로 센 쪽수를 알림(점검도 렌더러로)', rc == 0 and _r.get('fitted') is True and _r.get('pages_from') == 'renderer'
+              and bool(_fl) and f'쪽수 {_r.get("pages")}(넓힌 판 {_r.get("pages")})' in _fl[-1] and '?' not in _fl[-1]
+              and f'{_r.get("pages")}쪽' in o.split('쪽수(렌더러 기준)')[-1][:40] and (_r.get('check') or {}).get('must_fix') == 0, f'{rc} {_r} {o[-400:]}')
         rd = os.path.join(tmp, 'rb')
         o, rc = run(T('render.py'), os.path.join(tmp, 'fit', 'letter.hwpx'), rd, env={'PNG': '1'})
         o, rc = run(T('check_blank.py'), rd); check('빈 자리 점검이 돈다', '빈 자리 점검' in o, o[-200:])

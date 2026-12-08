@@ -4,6 +4,7 @@
 
 ```bash
 python3 tools/build.py spec.json out.hwpx --check     # 만들고 바로 점검
+python3 tools/build.py spec.json out.hwpx --fit --check   # 렌더러로 쪽을 채운 뒤 점검('쪽 채움' 절)
 python3 tools/build.py --parts                         # 부품과 인자(docs/parts.md)
 ```
 
@@ -52,11 +53,47 @@ python3 tools/build.py --parts                         # 부품과 인자(docs/p
 ## 블록
 
 - `["부품", 위치 인자…, {이름 인자}]` 또는 `{"type": "부품", 이름 인자…}`. 부품은 [`docs/parts.md`](parts.md)에 있다.
-- 쪽 구성을 정한 문서는 쪽마다 `["page", n]`을 둔다. 쪽 채움(`tools/autofit.py`)은 파이썬 스크립트에만 쓸 수 있으므로, 쪽을 정밀하게 채울 문서는 `samples/make_*.py`를 복사해 쓰는 쪽이 낫다.
+- 쪽 구성을 정한 문서는 쪽마다 `["page", n]`을 둔다. 그래야 `--fit`이 쪽마다 채운다('쪽 채움' 절).
 - 문자열 안의 줄 안 표기: `**굵게**`, `{c:RRGGBB:색 글자}`, `{b:RRGGBB:굵은 색 글자}`, `▸⇥`(글머리표 + 내어쓰기), `↵`(줄 바꿈).
 - 확인 못 한 것: `[[○○]]`, `[[확인]]`, `[[확인: 발행 정보]]` → 빨간 표시. **숫자를 지어내지 않는다.**
 - 대신할 그림: `["scene", "books"]`(장면 삽화: school, hills, books, team, growth, notice, desk, city), `["spot", "아이콘 이름"]`(Lucide 아이콘).
 - 그림 자리: `["자리 이름", ["scene", "books"], "그 자리에 들어갈 장면 한 문장"]`. 실적 사진 자리는 `{"kind": "photo"}`를 준 `gallery`·`photo_story`로 둔다.
+
+## 쪽 채움(`--fit`)
+
+```bash
+python3 tools/build.py spec.json out.hwpx --fit                                       # 쪽을 채우고 꼬리 줄을 정리한다
+python3 tools/build.py spec.json out.hwpx --fit --check --json-result out.result.json # 점검까지 하고 결과를 JSON으로도 남긴다
+```
+
+- 파이썬 스크립트의 `tools/autofit.py … --tails`와 같은 일을 한다. 설계서로 되풀이해 만들고 렌더러로 그려 보며 쪽마다 줄 간격을 바꿔 계획한 쪽에 내용을 맞추고(장·절 제목이 쪽 아래에 홀로 남거나 한두 줄만 다음 쪽으로 넘어가지 않게), 한두 글자만 넘어간 꼬리 줄의 자간을 좁힌다.
+- 렌더러는 `tools/render.py`다(`bash tools/setup_renderer.sh`, 또는 다른 쪽 그리기 명령 `GOSU_RENDER_CMD`, `refs/external-tools.md`). 렌더러가 센 실제 쪽수를 알린다.
+- 쪽마다 `["page", n]`이 있어야 쪽을 채운다. 없으면 쪽 채움은 건너뛰고 꼬리 줄만 정리한다.
+- 렌더러가 없거나 실패하면 채움 없이 만들고 그렇다고 알린 뒤 0으로 끝난다. 이때 쪽수는 어림(±7%)이다.
+- 상태는 `<출력>.fit.json`, `<출력>.tight.json`에 남는다. 렌더러 없이 같은 모양으로 다시 만들려면 설계서에 `"fit_state": "out.hwpx.fit.json"`, `"tight_state": "out.hwpx.tight.json"`을 적는다(설계서 파일 기준 경로).
+- `--check`와 함께 주면 채운 뒤 점검한다. 채움이 됐으면 점검도 렌더러로 쪽수·빈 자리·꼬리 줄을 본다.
+- 쪽 수에 따라 몇십 초에서 몇 분 걸린다. 끝나면 한글에서 쪽수와 쪽 시작을 확인한다.
+
+### 결과 JSON(`--json-result 경로`)
+
+앱이 화면 글을 읽지 않고 결과를 받도록, 만든 뒤(만들지 못했을 때도) 이 꼴로 적는다.
+
+```json
+{"ok": true, "out": "/home/me/out.hwpx", "pages": 9, "pages_from": "renderer", "fitted": true,
+ "check": {"must_fix": 0, "to_review": 8}, "messages": []}
+```
+
+| 열쇠 | 뜻 |
+|---|---|
+| `ok` | 문서를 만들었는가. `false`면 까닭이 `messages`에 있다 |
+| `out` | 만든 파일의 절대 경로 |
+| `pages` | 쪽수. 알 수 없으면 `null` |
+| `pages_from` | `"renderer"`(렌더러가 센 쪽수), `"estimate"`(렌더러 없이 어림), `null` |
+| `fitted` | 렌더러로 쪽 채움·꼬리 줄 정리를 했는가 |
+| `check` | `--check`의 `고칠 것`(`must_fix`)과 `살펴볼 것`(`to_review`). `--check`가 없으면 `null` |
+| `messages` | 사람이 볼 알림(한국어): 채움을 건너뛴 까닭, 배율 한계, 풀리지 않은 꼬리 줄 |
+
+종료 코드는 만들지 못하면 1, `--check`가 있으면 점검의 종료 코드(고칠 것이 있으면 1), 그 밖은 0이다. 렌더러가 실패해 채우지 못한 것은 0이다.
 
 ## 엑셀·csv 값을 바로 쓰기(`$data`)
 

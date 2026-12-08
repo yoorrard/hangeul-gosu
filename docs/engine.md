@@ -89,6 +89,7 @@ b.photo('photos/class.jpg', 80, 55, caption='아침 독서 시간')             
 bash tools/setup_renderer.sh                                 # 처음 한 번: 렌더러(rhwp) 준비(크롬 대신 다른 명령을 쓰려면 GOSU_RENDER_CMD(JSON 배열, 또는 cmd·env를 담은 객체), refs/external-tools.md)
 python3 tools/autofit.py build.py out/plan.hwpx --tails      # 쪽을 채우고 꼬리 줄을 정리한다
 python3 tools/toc.py build.py out/plan.hwpx                  # 차례의 쪽 번호를 채운다(쪽 채움 뒤에)
+python3 tools/build.py spec.json out/plan.hwpx --fit         # JSON 설계서는 이렇게(autofit.py --tails와 같은 일, docs/spec.md '쪽 채움')
 ```
 
 - `build.py`는 `python3 build.py <출력 경로>`로 문서를 만드는 스크립트다. 쪽마다 `b.page(n)`을 불러야 한다.
@@ -124,6 +125,7 @@ python3 tools/check_all.py out/plan.hwpx doc.json            # 아래를 한 번
 | `difftext.py` | 두 판의 전후 목록 |
 | `fill_form.py` | 받은 양식 채우기(`--map`으로 자리 찾기, .hwp도), 있는 문서의 글 몇 곳만 고치기(`--replace`) |
 | `hwp2hwpx.py` | HWP(5.0) 양식·예시를 HWPX로 바꾸기 |
+| `autofit.py` | 렌더러로 쪽 채우기와 꼬리 줄 정리. JSON 설계서는 `build.py --fit`(결과 JSON은 `--json-result`) |
 | `flowfit.py` | 렌더러 없이 쪽 채우기: 많이 빈 쪽 뒤의 쪽 나눔을 풀어 이어 쓴다 |
 | `like.py` | 예시 문서 모양 그대로 새 문서 |
 | `extract.py` | 받은 자료 읽기: hwp·hwpx·pdf·docx·xlsx·pptx·csv·md·html·rtf·그림·zip 등(`--json` 표, `--range` 범위, `--formats` 목록) |
