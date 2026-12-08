@@ -510,6 +510,20 @@ o, rc = run(T('build.py'), '--parts')
 check('부품 목록에 학습지 부품', all(f'\n{n}(' in '\n' + o for n in ('sheet_head', 'goal', 'step_head', 'step_band', 'mini_head', 'tag_box', 'poem', 'rule_table',
                                                                      'write_area', 'question', 'self_check', 'key_title', 'answer_key')), o[:200])
 
+# 꼬리 줄 점검(tails.py): 표지 없는 한두 쪽 문서는 1쪽도 본다(전에는 1쪽을 늘 표지로 여겨 건너뛰었다). 렌더러 없이 합성한 쪽 그림으로
+def _tail_svg(d):
+    os.makedirs(d, exist_ok=True)
+    t = lambda x, y, ch: f'<text x="{x}" y="{y}" font-size="18">{ch}</text>'
+    a = ''.join(t(100 + 18 * i, 200, c) for i, c in enumerate('동주민센터와지하철역열곳으로넓혀반납편의를높이고'))
+    b = t(100, 230, '자') + t(136, 230, '함')
+    open(os.path.join(d, 'r00.svg'), 'w', encoding='utf8').write('<svg xmlns="http://www.w3.org/2000/svg"><defs></defs>' + a + b + '</svg>')
+_tn = os.path.join(tmp, 'tailnc.hwpx'); _tail_svg(_tn + '.render')
+o1, _ = run(T('tails.py'), _tn + '.render', '3')
+_tc = os.path.join(tmp, 'tailcv.hwpx'); _tail_svg(_tc + '.render')
+json.dump({'cover': True}, open(_tc + '.heads.json', 'w', encoding='utf8'))
+o2, _ = run(T('tails.py'), _tc + '.render', '3')
+check('꼬리 줄: 표지 없는 문서는 1쪽도 보고, 표지는 건너뜀', 'tails 1' in o1 and 'tails 0' in o2, o1[-200:] + ' | ' + o2[-200:])
+
 if '--render' in sys.argv:
     print('5. 렌더러')
     www = os.environ.get('RHWP_WWW', T('rhwp_www'))
@@ -539,6 +553,9 @@ if '--render' in sys.argv:
         for name, n in (('worksheet', 3), ('formative', 2)):
             if name in _sch:
                 o, rc = run(T('render.py'), _sch[name], os.path.join(tmp, 'r' + name)); check(f'학습지 견본 {name}: {n}쪽', f'pages {n}' in o, o[-200:])
+        if 'worksheet' in _sch:      # 렌더러로 점검해도 활동 쪽 아래(쓰는 자리)를 '쪽 아래 빈 자리'로 탓하지 않는다
+            o, rc = run(T('check_all.py'), _sch['worksheet'])
+            check('학습지 렌더러 점검: 활동 쪽 아래 빈 자리를 고칠 것으로 세지 않음', '고칠 것 0' in o and '활동마다 새 쪽' in o, o[-500:])
 
 shutil.rmtree(tmp, ignore_errors=True)
 print(f'\n{sum(res)}/{len(res)} 통과' + ('' if all(res) else ' · 실패한 항목을 고친 뒤 다시 돌린다'))
