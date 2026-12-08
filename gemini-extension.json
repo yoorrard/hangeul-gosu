@@ -1,6 +1,6 @@
 {
   "name": "hangeul-gosu",
-  "version": "3.7.0",
+  "version": "3.8.0",
   "description": "한글(HWPX) 문서를 만들고 점검하는 도구(스킬 + MCP 도구 8개)",
   "contextFileName": "GEMINI.md",
   "mcpServers": {

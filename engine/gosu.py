@@ -17,6 +17,7 @@ from deco import Deco
 from blocks import Blocks
 from show import Show
 from school import School
+from thinking import Thinking
 from art import Art, tint as _tint2, shade as _shade, deepen as _deepen, ink_on as _ink_on
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -221,7 +222,7 @@ class _Plate:
         return False
 
 
-class Book(Deco, Blocks, Show, School):
+class Book(Deco, Blocks, Show, School, Thinking):
     def __init__(self, preset='formal', template=None, running_head='', page_number=True, overrides=None, fit_state=None, tight_state=None, toc_state=None,
                  images='images', art_dir=None, theme=None, tabs=None, fonts=None, margins=None):
         """margins: 쪽 여백 (위, 아래, 왼쪽, 오른쪽) mm. 종이 끝에서 본문까지 거리(머리말·꼬리말 자리 포함). 기본은 (20, 20, 15, 15).
@@ -1385,7 +1386,7 @@ class Book(Deco, Blocks, Show, School):
                       open(out_path + '.images.json', 'w', encoding='utf8'), ensure_ascii=False, indent=1)
         json.dump({'heads': self.heads, 'toc': bool(self._toc), 'cover': self._has_cover, 'num_after_toc': self._num_after_toc,
                    'footnote_pages': self._fn_pages, 'captions': self._cap_pages, 'flex': self._flex,
-                   'loose': getattr(self, '_loose_pages', False)},
+                   'loose': getattr(self, '_loose_pages', False), 'quoted': getattr(self, '_quoted', [])},
                   open(out_path + '.heads.json', 'w', encoding='utf8'), ensure_ascii=False)
         json.dump(self.marks, open(out_path + '.marks.json', 'w', encoding='utf8'), ensure_ascii=False)      # 쪽 표지: 자동 쪽 채움용
         return out_path
