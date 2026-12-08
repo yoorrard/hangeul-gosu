@@ -3,6 +3,7 @@
 python3 feature_census.py ours.hwpx ref1.hwpx ref2.hwpx ... → 참고 문서에는 있는데 우리 결과물에는 없는 요소·속성"""
 import sys, zipfile, re, collections
 import xml.etree.ElementTree as ET
+import utf8io; utf8io.stdio()      # 윈도 기본 코드 페이지(cp949)에서도 한글 출력이 깨지지 않게
 def scan(path):
     tags, attrs = collections.Counter(), collections.Counter()
     try:

@@ -2,7 +2,8 @@
 """두 판의 글을 견주어 '고친 곳 전후 목록'을 만든다(마크다운 표). 서식만 바뀐 곳은 나오지 않는다.
 python3 tools/difftext.py old.hwpx new.hwpx [-o changes.md] [--full]
 파일은 hwpx나 txt. 바뀐 문단은 전·후를 나란히 적고 바뀐 부분을 굵게 표시한다. 새로 생긴 문단과 없어진 문단은 따로 모은다."""
-import sys, re, os, subprocess, difflib
+import sys, re, os, difflib
+import utf8io; utf8io.stdio()      # 윈도 기본 코드 페이지(cp949)에서도 한글 출력이 깨지지 않게
 FULL = '--full' in sys.argv      # 바뀌지 않은 부분도 줄이지 않고 다 싣는다
 args = [a for a in sys.argv[1:] if a not in ('-o', '--full')]
 out = sys.argv[sys.argv.index('-o') + 1] if '-o' in sys.argv else None
@@ -13,7 +14,7 @@ here = os.path.dirname(os.path.abspath(__file__))
 
 def load(f):
     if not os.path.exists(f): sys.exit(f'파일이 없습니다: {f}')
-    t = subprocess.run([sys.executable, os.path.join(here, 'dumptext.py'), f], capture_output=True, text=True).stdout if f.endswith('.hwpx') \
+    t = utf8io.run([sys.executable, os.path.join(here, 'dumptext.py'), f]).stdout if f.endswith('.hwpx') \
         else open(f, encoding='utf8').read()
     return [l.strip() for l in t.split('\n') if l.strip()]
 

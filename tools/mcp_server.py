@@ -17,7 +17,8 @@
 - fix_text(path, out_path, pairs)         : 있는 문서의 글 몇 곳만 고치기(글자 모양 그대로) + 바뀐 곳 목록
 - like_reference(ref, content, out_path)  : 예시 문서 모양 그대로 새 문서(show=true면 예시의 문단 종류만)
 """
-import sys, os, json, subprocess, traceback
+import sys, os, json, traceback
+import utf8io      # 윈도 기본 코드 페이지(cp949)에서도 다른 도구와 UTF-8로 주고받게
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 PY = sys.executable
@@ -56,7 +57,7 @@ TOOLS = [
 
 
 def _run(*args, env=None):
-    r = subprocess.run([PY] + list(args), capture_output=True, text=True, cwd=ROOT, env=dict(os.environ, **(env or {})))
+    r = utf8io.run([PY] + list(args), cwd=ROOT, env=dict(os.environ, **(env or {})))
     return (r.stdout + ('\n' + r.stderr if r.returncode else '')).strip(), r.returncode
 
 
@@ -128,7 +129,7 @@ def reply(i, result=None, error=None):
 
 
 def main():
-    version = open(os.path.join(ROOT, 'VERSION')).read().strip() if os.path.exists(os.path.join(ROOT, 'VERSION')) else '0'
+    version = open(os.path.join(ROOT, 'VERSION'), encoding='utf8').read().strip() if os.path.exists(os.path.join(ROOT, 'VERSION')) else '0'
     for line in sys.stdin:
         line = line.strip()
         if not line:
@@ -163,4 +164,5 @@ def main():
 
 
 if __name__ == '__main__':
+    utf8io.stdio(stdin=True)
     main()

@@ -1001,7 +1001,7 @@ class Doc:
 
     def save(self, out_path, sec_head_xml):
         import json as _j
-        _j.dump(self.pidmap, open(out_path + '.pidmap.json', 'w'))
+        _j.dump(self.pidmap, open(out_path + '.pidmap.json', 'w', encoding='utf8'))
         work = out_path + '.dir'
         if os.path.exists(work):
             shutil.rmtree(work)

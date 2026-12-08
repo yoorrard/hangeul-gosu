@@ -9,10 +9,11 @@
 - 표지·차례 쪽, 마지막 쪽은 건드리지 않는다. b.page()가 아닌 page_break()·chapter(page_break=True)로 나눈 쪽은 풀지 못하니 그렇게 나누지 않는다.
 - 렌더러가 있으면 tools/autofit.py가 정확히 재서 채운다(그쪽이 먼저다). 어림이라 마지막 확인은 한글에서 한다.
 """
-import sys, os, json, subprocess
+import sys, os, json
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import estimate
+import utf8io; utf8io.stdio()      # 윈도 기본 코드 페이지(cp949)에서도 한글 출력이 깨지지 않게
 
 if len(sys.argv) < 3: sys.exit(__doc__)
 script, out = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2])
@@ -26,7 +27,7 @@ norm = lambda t: (t or '').replace(' ', '')
 
 def build():
     json.dump(st, open(FIT, 'w', encoding='utf8'), ensure_ascii=False)
-    r = subprocess.run([sys.executable, script, out], capture_output=True, text=True, env=dict(os.environ, GOSU_FIT=FIT))
+    r = utf8io.run([sys.executable, script, out], env=dict(os.environ, GOSU_FIT=FIT))
     if r.returncode or not os.path.exists(out):
         sys.exit('문서를 만들지 못했습니다:\n' + r.stderr[-1200:])
 

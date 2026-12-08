@@ -9,6 +9,7 @@
 한글에서 쪽 아래를 보고 남은 만큼을 이 도구로 더한 뒤 다시 만들어 확인한다. 늘림 자리가 있는 쪽은 간격으로, 없는 쪽은 줄 간격으로 맞춘다.
 """
 import sys, os, json, argparse
+import utf8io; utf8io.stdio()      # 윈도 기본 코드 페이지(cp949)에서도 한글 출력이 깨지지 않게
 
 ap = argparse.ArgumentParser()
 ap.add_argument('out'); ap.add_argument('--page', required=True); ap.add_argument('--mm', type=float, required=True)

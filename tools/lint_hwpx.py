@@ -8,6 +8,7 @@
 python3 lint_hwpx.py file.hwpx"""
 import sys, zipfile, re
 from lxml import etree
+import utf8io; utf8io.stdio()      # 윈도 기본 코드 페이지(cp949)에서도 한글 출력이 깨지지 않게
 
 def _tx(t):
     """글 요소(hp:t)의 글. 안에 든 묶음 빈칸·탭은 빈칸, 줄 바꿈은 줄 바꿈으로(그 뒤 글까지)."""

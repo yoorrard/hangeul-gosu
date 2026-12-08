@@ -9,6 +9,7 @@
 python3 lint_fit.py file.hwpx [--margin 1.0]"""
 import os, sys, re, zipfile, math
 from lxml import etree
+import utf8io      # 윈도 기본 코드 페이지(cp949)에서도 다른 도구와 UTF-8로 주고받게
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', 'engine'))
@@ -191,6 +192,7 @@ def main(path, slack=0.6):
 
 
 if __name__ == '__main__':
+    utf8io.stdio()
     a = [x for x in sys.argv[1:] if not x.startswith('--')]
     sl = 0.6
     if '--margin' in sys.argv:

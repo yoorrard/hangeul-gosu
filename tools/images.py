@@ -25,7 +25,8 @@ Canva로 만드는 순서(에이전트가 Canva 커넥터 도구를 부른다. r
 사진 자리(kind='photo': 수업·행사 실적 사진)는 주문 글을 만들지 않는다. 학교가 찍은 사진만 place로 넣는다.
 생성 그림을 실제 활동 사진처럼 쓰지 않는다(보고서의 실적은 기록이다).
 """
-import sys, os, json, shutil, re, tempfile, urllib.request, subprocess
+import sys, os, json, shutil, re, tempfile, urllib.request
+import utf8io      # 윈도 기본 코드 페이지(cp949)에서도 다른 도구와 UTF-8로 주고받게
 
 CANVA_RATIOS = [('SQUARE_1_1', 1.0), ('LANDSCAPE_16_9', 16 / 9), ('LANDSCAPE_5_4', 5 / 4), ('LANDSCAPE_4_3', 4 / 3), ('LANDSCAPE_3_2', 3 / 2),
                 ('LANDSCAPE_2_1', 2.0), ('PORTRAIT_9_16', 9 / 16), ('PORTRAIT_4_5', 4 / 5), ('PORTRAIT_3_4', 3 / 4), ('PORTRAIT_2_3', 2 / 3),
@@ -142,7 +143,7 @@ def _download(url, dst):
     except Exception as e:
         if not shutil.which('curl'):
             sys.exit(f'내려받지 못했습니다({e.__class__.__name__}): {url[:80]}… 주소가 만료되었거나 이 환경에서 그 주소에 닿지 못합니다. 파일을 받아 place로 넣으세요.')
-        r = subprocess.run(['curl', '-sSL', '--fail', '-o', dst, url], capture_output=True, text=True)
+        r = utf8io.run(['curl', '-sSL', '--fail', '-o', dst, url])
         if r.returncode:
             sys.exit('내려받지 못했습니다: ' + url[:80] + '… 주소가 만료되었거나(Canva 내보내기 주소는 몇 시간 뒤 만료) 닿지 못합니다. 다시 내보내거나 파일을 받아 place로 넣으세요.')
 
@@ -291,4 +292,5 @@ def main():
 
 
 if __name__ == '__main__':
+    utf8io.stdio()
     main()

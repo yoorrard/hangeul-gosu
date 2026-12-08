@@ -5,11 +5,12 @@ python3 render.py file.hwpx outdir
 준비는 bash tools/setup_renderer.sh. 환경 변수: RHWP_WWW(기본 tools/rhwp_www), SCALE(쪽 그림 배율, 기본 1), CHROME(크롬 실행 파일. 없으면 playwright의 chromium). 한글과 줄 높이가 조금 다르므로 마지막 확인은 한글에서 한다."""
 import sys, os, json, asyncio, shutil, subprocess, time
 from playwright.async_api import async_playwright
+import utf8io; utf8io.stdio()      # 윈도 기본 코드 페이지(cp949)에서도 한글 출력이 깨지지 않게
 src, out = sys.argv[1], sys.argv[2]
 www = os.environ.get('RHWP_WWW', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'rhwp_www'))
 DOCN = 'doc.hwpx' if os.environ.get('RHWP_PORT', '8765') == '8765' else f"doc-{os.environ['RHWP_PORT']}.hwpx"      # 렌더러를 함께 돌릴 때 서로 다른 파일
 shutil.copy(src, os.path.join(www, DOCN))
-open(os.path.join(www, 'blank.html'), 'w').write('<html><body></body></html>')
+open(os.path.join(www, 'blank.html'), 'w', encoding='utf8').write('<html><body></body></html>')
 os.makedirs(out, exist_ok=True)
 PORT = os.environ.get('RHWP_PORT', '8765')      # 렌더러를 여러 개 함께 돌릴 때 서로 다른 번호를 준다
 srv = subprocess.Popen([sys.executable, '-m', 'http.server', PORT, '-d', www], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -48,7 +49,7 @@ async def main():
         res = await pg.evaluate(f'run("{DOCN}")')
         print('pages', res['n'])
         for i, s in enumerate(res['svgs']):
-            open(os.path.join(out, f'r{i:02d}.svg'), 'w').write(s)
+            open(os.path.join(out, f'r{i:02d}.svg'), 'w', encoding='utf8').write(s)
         # svg → png
         for i in (range(res['n']) if os.environ.get('PNG') else []):
             await pg.goto(f'http://localhost:{PORT}/blank.html')      # 같은 출처에서 열어야 화면 글꼴(woff)을 불러온다(about:blank에서는 막힌다)

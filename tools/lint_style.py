@@ -3,7 +3,8 @@
 python3 lint_style.py file.hwpx|file.txt [rules.json] [terms.json] [--kind plan|letter]
 terms.json: {"묶음 이름": ["표현1", "표현2", ...]} 같은 대상을 가리키는 표현 묶음. 둘 이상이 함께 쓰이면 알린다.
 --kind letter: 가정통신문·안내문. 계획서 말뭉치에서 나온 규칙("only": ["plan"])은 건너뛴다. 기본은 plan(계획서·보고서)."""
-import sys, re, json, os, subprocess, collections
+import sys, re, json, os, collections
+import utf8io; utf8io.stdio()      # 윈도 기본 코드 페이지(cp949)에서도 한글 출력이 깨지지 않게
 KIND = sys.argv[sys.argv.index('--kind') + 1] if '--kind' in sys.argv else 'plan'
 if '--kind' in sys.argv:
     i = sys.argv.index('--kind'); del sys.argv[i:i + 2]
@@ -15,7 +16,7 @@ use = lambda r: 'only' not in r or KIND in r['only']
 if not os.path.exists(src):
     sys.exit(f'파일이 없습니다: {src}')
 if src.endswith('.hwpx'):
-    text = subprocess.run([sys.executable, os.path.join(here, 'dumptext.py'), src], capture_output=True, text=True).stdout
+    text = utf8io.run([sys.executable, os.path.join(here, 'dumptext.py'), src]).stdout
 else:
     text = open(src, encoding='utf8').read()
 paras = [p for p in text.split('\n') if p.strip()]

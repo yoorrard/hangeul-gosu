@@ -26,7 +26,8 @@
 - 대신할 그림은 ["scene", "books"] · ["spot", "아이콘"]처럼, 그림 자리는 ["자리 이름", ["scene", "books"], "주문 글"]처럼 적는다.
 - "[[확인]]", "[[확인: 발행 정보]]", "[[○○]]"는 빨간 확인 표시가 된다(숫자를 지어내지 않는다).
 """
-import sys, os, json, re, inspect, subprocess
+import sys, os, json, re, inspect
+import utf8io      # 윈도 기본 코드 페이지(cp949)에서도 다른 도구와 UTF-8로 주고받게
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(ROOT, 'engine'))
@@ -169,15 +170,16 @@ def main():
     except ValueError as e:
         sys.exit(str(e))
     print('saved', out)
-    est = subprocess.run([sys.executable, os.path.join(HERE, 'estimate.py'), out], capture_output=True, text=True)
+    est = utf8io.run([sys.executable, os.path.join(HERE, 'estimate.py'), out])
     if est.stdout.strip():
         print(est.stdout.strip())
     if '--check' in a:
         kind = spec.get('kind') or ('letter' if spec.get('preset') == 'casual' else 'plan')
-        r = subprocess.run([sys.executable, os.path.join(HERE, 'check_all.py'), out, '--no-render', '--kind', kind], capture_output=True, text=True)
+        r = utf8io.run([sys.executable, os.path.join(HERE, 'check_all.py'), out, '--no-render', '--kind', kind])
         print(r.stdout[-1500:])
         sys.exit(r.returncode)
 
 
 if __name__ == '__main__':
+    utf8io.stdio()
     main()

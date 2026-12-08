@@ -4,6 +4,7 @@
 줄 앞 표시: ▦ 표의 한 줄(칸은 ' | ', 칸 안 문단은 ' / '),  ◇ 도형 안 글,  ◈ 표 캡션,  † 각주·미주. 머리말·꼬리말은 싣지 않는다."""
 import sys, zipfile, re
 import xml.etree.ElementTree as ET
+import utf8io; utf8io.stdio()      # 윈도 기본 코드 페이지(cp949)에서도 한글 출력이 깨지지 않게
 HP = '{http://www.hancom.co.kr/hwpml/2011/paragraph}'
 PICS = '--pics' in sys.argv      # 줄 안 그림 자리에 ◘를 적는다(빈 괄호를 '채우지 않은 자리'로 잘못 보지 않게)
 z = zipfile.ZipFile(sys.argv[1])

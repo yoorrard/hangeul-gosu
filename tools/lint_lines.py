@@ -3,6 +3,7 @@
 python3 lint_lines.py file.hwpx [MAX=4.0]"""
 import sys, zipfile, re
 from lxml import etree
+import utf8io; utf8io.stdio()      # 윈도 기본 코드 페이지(cp949)에서도 한글 출력이 깨지지 않게
 HP = '{http://www.hancom.co.kr/hwpml/2011/paragraph}'
 f = sys.argv[1]; MAX = float(sys.argv[2]) if len(sys.argv) > 2 else 4.0
 root = etree.fromstring(zipfile.ZipFile(f).read('Contents/section0.xml'))

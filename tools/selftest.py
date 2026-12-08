@@ -2,7 +2,8 @@
 """자체 시험: 견본을 새로 만들고 점검 도구가 제 일을 하는지 본다. 고친 뒤나 새 환경에서 한 번 돌린다.
     python3 tools/selftest.py [--render]
 --render: 렌더러가 준비되어 있으면 쪽수, 쪽 채움, 차례 쪽 번호까지 시험한다(몇 분 걸린다)."""
-import sys, os, re, json, subprocess, tempfile, shutil
+import sys, os, re, json, tempfile, shutil
+import utf8io; utf8io.stdio()      # 윈도 기본 코드 페이지(cp949)에서도 한글 출력이 깨지지 않게
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 T = lambda *a: os.path.join(ROOT, 'tools', *a)
 S = lambda *a: os.path.join(ROOT, 'samples', *a)
@@ -11,7 +12,7 @@ res = []
 
 
 def run(*cmd, env=None):
-    r = subprocess.run([sys.executable] + list(cmd), capture_output=True, text=True, env=dict(os.environ, **(env or {})))
+    r = utf8io.run([sys.executable] + list(cmd), env=dict(os.environ, **(env or {})))
     return (r.stdout + r.stderr).strip(), r.returncode
 
 
@@ -168,7 +169,7 @@ msgs = [{'jsonrpc': '2.0', 'id': 1, 'method': 'initialize', 'params': {'protocol
         {'jsonrpc': '2.0', 'id': 2, 'method': 'tools/list'},
         {'jsonrpc': '2.0', 'id': 3, 'method': 'tools/call', 'params': {'name': 'build_document', 'arguments': {'spec': json.load(open(S('spec_letter.json'), encoding='utf8')),
                                                                                                                'out_path': os.path.join(tmp, 'mcp', 'letter.hwpx')}}}]
-r_ = subprocess.run([sys.executable, T('mcp_server.py')], input='\n'.join(json.dumps(m, ensure_ascii=False) for m in msgs) + '\n', capture_output=True, text=True, timeout=300)
+r_ = utf8io.run([sys.executable, T('mcp_server.py')], input='\n'.join(json.dumps(m, ensure_ascii=False) for m in msgs) + '\n', timeout=300)
 try:
     ans = {m['id']: m for m in (json.loads(l) for l in r_.stdout.strip().split('\n'))}
     ok = (ans[1]['result']['serverInfo']['name'] == 'hangeul-gosu' and len(ans[2]['result']['tools']) == 12 and not ans[3]['result']['isError']
@@ -319,8 +320,8 @@ o3, _ = run(T('lint_hwpx.py'), lk)
 lt, _ = run(T('dumptext.py'), lk)
 check('예시 문서 모양 따르기(like.py): 새 글만 남고 구조 OK', rc == 0 and o3.endswith('OK') and '(목적) 시험' in lt and '독서' not in lt, (o + o3 + lt)[-500:])
 # HWP 양식: python-hwpx가 있으면 HWP로 저장한 양식을 그대로 채운다
-_hw = subprocess.run([sys.executable, '-c', 'import sys; sys.path=[p for p in sys.path if p not in ("", ".")]; from hwpx.document import HwpxDocument as D; d=D.open(sys.argv[1]); d.save(sys.argv[2])',
-                      os.path.join(tmp, 'form.hwpx'), os.path.join(tmp, 'form5.hwp')], capture_output=True, text=True, cwd='/')
+_hw = utf8io.run([sys.executable, '-c', 'import sys; sys.path=[p for p in sys.path if p not in ("", ".")]; from hwpx.document import HwpxDocument as D; d=D.open(sys.argv[1]); d.save(sys.argv[2])',
+                 os.path.join(tmp, 'form.hwpx'), os.path.join(tmp, 'form5.hwp')], cwd='/')
 if _hw.returncode == 0 and os.path.exists(os.path.join(tmp, 'form5.hwp')):
     o, rc = run(T('fill_form.py'), os.path.join(tmp, 'form5.hwp'), os.path.join(tmp, 'form5_filled.hwp'), S('form_data.json'))
     ft5, _ = run(T('dumptext.py'), os.path.join(tmp, 'form5_filled.hwpx'))

@@ -8,6 +8,7 @@ python3 tools/check_print.py file.hwpx [--min-pt 7.5] [--fonts "맑은 고딕,HY
 4) 글꼴: 실제로 쓰인 글꼴. --fonts를 주면 그 밖의 글꼴을 알린다(받는 쪽 PC에 없으면 다른 글꼴로 바뀐다)"""
 import sys, os, re, zipfile, collections
 from lxml import etree
+import utf8io; utf8io.stdio()      # 윈도 기본 코드 페이지(cp949)에서도 한글 출력이 깨지지 않게
 f = sys.argv[1]
 arg = lambda k, d=None: sys.argv[sys.argv.index(k) + 1] if k in sys.argv else d
 MIN_PT = float(arg('--min-pt', '7.5'))

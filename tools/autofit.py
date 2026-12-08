@@ -18,10 +18,11 @@
 - 표 캡션이 있는 쪽은 캡션 하나에 1.5mm씩 빼고 본다(렌더러가 한글보다 그만큼 높게 잡는다). 그래서 화면에 찍히는 쪽 높이는 렌더러가 그린 것보다 작을 수 있다.
 - 끝난 뒤 반드시 한글에서 쪽수와 쪽 시작을 확인한다.
 """
-import sys, os, re, glob, json, subprocess, zipfile, argparse
+import sys, os, re, glob, json, shutil, zipfile, argparse
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import svgtext, pagetext
+import utf8io      # 윈도 기본 코드 페이지(cp949)에서도 다른 도구와 UTF-8로 주고받게
 
 ap = argparse.ArgumentParser()
 ap.add_argument('script'); ap.add_argument('out')
@@ -49,12 +50,12 @@ def load(p, default):
 def build(stress=1.0, tag=''):
     out = OUT if not tag else OUT[:-5] + f'_{tag}.hwpx'
     env = dict(os.environ, GOSU_FIT=FIT, HWPX_TIGHT=TIGHT, GOSU_RSTRESS=str(stress))
-    r = subprocess.run([sys.executable, os.path.abspath(A.script), out], capture_output=True, text=True, env=env)
+    r = utf8io.run([sys.executable, os.path.abspath(A.script), out], env=env)
     if not os.path.exists(out) or r.returncode:
         sys.exit('문서를 만들지 못했습니다:\n' + r.stdout[-400:] + r.stderr[-1200:])
     d = out + '.render'
-    subprocess.run(f'rm -rf "{d}"', shell=True)
-    r = subprocess.run([sys.executable, os.path.join(HERE, 'render.py'), out, d], capture_output=True, text=True)
+    shutil.rmtree(d, ignore_errors=True)
+    r = utf8io.run([sys.executable, os.path.join(HERE, 'render.py'), out, d])
     if not glob.glob(os.path.join(d, 'r*.svg')):
         sys.exit('렌더러가 쪽 그림을 만들지 못했습니다. refs/external-tools.md의 렌더러 준비를 확인하세요.\n' + r.stdout[-300:] + r.stderr[-600:])
     return out, d
@@ -242,6 +243,7 @@ def fix_tails():
 
 
 if __name__ == '__main__':
+    utf8io.stdio()
     if not A.no_fit: fit()
     stuck = fix_tails() if A.tails else []
     if A.tails and not A.no_fit: fit()      # 자간을 바꾸면 줄 수가 달라질 수 있어 한 번 더 맞춘다

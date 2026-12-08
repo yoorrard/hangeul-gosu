@@ -8,10 +8,11 @@
 - 쪽 채움(tools/autofit.py)을 쓰는 문서는 쪽 채움을 먼저 끝낸 뒤에 돌린다. 쪽이 달라지면 다시 돌린다.
 - 렌더러가 나눈 쪽은 한글과 다를 수 있다. 쪽마다 b.page(n)이나 page_break로 쪽을 정해 둔 문서가 아니면 한글에서 차례의 쪽 번호를 꼭 대조한다.
 """
-import sys, os, re, glob, json, subprocess
+import sys, os, re, glob, json
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import pagetext
+import utf8io; utf8io.stdio()      # 윈도 기본 코드 페이지(cp949)에서도 한글 출력이 깨지지 않게
 script, out = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2])
 TOC = out + '.toc.json'
 norm = lambda s: re.sub(r'\s', '', s)
@@ -22,12 +23,12 @@ def build():
     for k in ('GOSU_FIT', 'HWPX_TIGHT'):      # 쪽 채움 상태가 있으면 그대로 쓴다
         f = out + ('.fit.json' if k == 'GOSU_FIT' else '.tight.json')
         if os.path.exists(f): env.setdefault(k, f)
-    r = subprocess.run([sys.executable, script, out], capture_output=True, text=True, env=env)
+    r = utf8io.run([sys.executable, script, out], env=env)
     if r.returncode or not os.path.exists(out):
         sys.exit('문서를 만들지 못했습니다:\n' + r.stdout[-400:] + r.stderr[-1200:])
     d = out + '.render'
     for f in glob.glob(os.path.join(d, 'r*.svg')): os.remove(f)
-    r = subprocess.run([sys.executable, os.path.join(HERE, 'render.py'), out, d], capture_output=True, text=True)
+    r = utf8io.run([sys.executable, os.path.join(HERE, 'render.py'), out, d])
     if not glob.glob(os.path.join(d, 'r*.svg')):
         sys.exit('렌더러가 쪽 그림을 만들지 못했습니다. refs/external-tools.md의 렌더러 준비를 확인하세요.\n' + r.stdout[-300:] + r.stderr[-600:])
     return [x['text'] for x in pagetext.page_infos(out, d)[0]]

@@ -16,6 +16,8 @@
 윈도·맥·리눅스 모두 같은 명령이다(윈도는 python 또는 py -3).
 """
 import os, sys, shutil, subprocess
+for _s in (sys.stdout, sys.stderr):      # 윈도 기본 코드 페이지(cp949)에서도 한글 출력이 깨지지 않게
+    if hasattr(_s, 'reconfigure'): _s.reconfigure(encoding='utf-8', errors='replace')
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 NAME = 'hangeul-gosu'
@@ -50,7 +52,7 @@ def pip_install():
     if os.path.isdir(wheels):      # 인터넷이 막힌 곳: 오프라인 묶음의 wheel
         tries.insert(0, [sys.executable, '-m', 'pip', 'install', '-q', '--no-index', '--find-links', wheels, '-r', req])
     for cmd in tries:
-        r = subprocess.run(cmd, capture_output=True, text=True)
+        r = subprocess.run(cmd, capture_output=True, encoding='utf-8', errors='replace', env=dict(os.environ, PYTHONIOENCODING='utf-8', PYTHONUTF8='1'))
         if r.returncode == 0:
             say('  꾸러미 설치 완료')
             return True

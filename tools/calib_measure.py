@@ -1,10 +1,12 @@
 # -*- coding: utf-8 -*-
 """맞춤용 문서(samples/make_calibration.py)에서 부품별 높이를 잰다(렌더러 쪽). 한글 쪽 값과 견주는 법은 refs/calibration.md.
 python3 tools/calib_measure.py out/calib.hwpx   → out/calib.hwpx.rhwp.json"""
-import sys, os, re, json, glob, subprocess
+import sys, os, re, json, glob
+import utf8io; utf8io.stdio()      # 윈도 기본 코드 페이지(cp949)에서도 한글 출력이 깨지지 않게
+import utf8io; utf8io.stdio()      # 윈도 기본 코드 페이지(cp949)에서도 한글 출력이 깨지지 않게
 HERE = os.path.dirname(os.path.abspath(__file__))
 src = os.path.abspath(sys.argv[1]); d = src + '.render'
-subprocess.run([sys.executable, os.path.join(HERE, 'render.py'), src, d], capture_output=True, text=True)
+utf8io.run([sys.executable, os.path.join(HERE, 'render.py'), src, d])
 PX = 3.7795
 parts = json.load(open(src + '.parts.json', encoding='utf8'))
 bars = []

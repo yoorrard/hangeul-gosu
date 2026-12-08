@@ -27,6 +27,7 @@ data.json
 """
 import sys, re, json, zipfile, copy, random
 from lxml import etree
+import utf8io      # 윈도 기본 코드 페이지(cp949)에서도 다른 도구와 UTF-8로 주고받게
 
 HP = '{http://www.hancom.co.kr/hwpml/2011/paragraph}'
 HH = '{http://www.hancom.co.kr/hwpml/2011/head}'
@@ -459,4 +460,5 @@ def main():
 
 
 if __name__ == '__main__':
+    utf8io.stdio()
     main()
