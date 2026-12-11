@@ -8,6 +8,7 @@
     python3 install.py --no-pip     # 꾸러미 설치를 건너뜀
     python3 install.py --uninstall  # 넣은 스킬 폴더를 지움
     python3 install.py --check      # 준비 점검: 파이썬, 꾸러미, 스킬 폴더, 쪽 채움 렌더러가 갖춰졌는지와 할 일
+    python3 install.py --check-renderer   # 쪽 채움 렌더러만 본다(스킬을 쓰는 중에. 알리기만 하고 아무것도 깔지 않는다)
 
 넣는 곳
     claude   ~/.claude/skills/hangeul-gosu   Claude Code(터미널, VS Code·JetBrains 확장, 데스크톱 앱의 Code)
@@ -118,6 +119,19 @@ def setup_cmd():
     return 'bash ' + shlex.quote(os.path.join(ROOT, 'tools', 'setup_renderer.sh'))
 
 
+def check_renderer():
+    """쪽 채움 렌더러만 본다. 스킬을 쓰는 중(새 문서 전)에 부르므로 스킬 폴더·꾸러미 설치는 말하지 않는다.
+    스킬을 넣어 둔 서비스(Claude 앱, 다른 플랫폼)에서 스킬 폴더를 또 만들지 않게 하려는 것이다."""
+    state = renderer_state()
+    say('쪽 채움 렌더러: ' + {'cmd': '있음(GOSU_RENDER_CMD)', 'ok': '있음'}.get(state, '없음'))
+    if state == 'none':
+        if os.name == 'nt':
+            say('  준비 스크립트는 맥·리눅스용입니다. 윈도에서는 쪽 높이를 어림해 만들고, 쪽 끝은 한글에서 확인합니다.')
+        else:
+            say('  맥·리눅스에 인터넷이 있으면 한 번 준비: ' + setup_cmd())
+            say('  준비할 수 없으면 쪽 높이를 어림해 만들고, 쪽 끝은 한글에서 확인합니다.')
+
+
 def check():
     """준비 점검: 무엇이 갖춰졌고 무엇을 하면 되는지 한 화면에 보인다."""
     import importlib
@@ -161,6 +175,9 @@ def main(argv):
         if bad:
             sys.exit(f'--only에 쓸 수 있는 이름: {", ".join(TARGETS)} (받은 값: {", ".join(bad)})')
     keys = only or list(TARGETS)
+    if '--check-renderer' in argv:      # 알리기만 한다(종료 코드는 늘 0)
+        check_renderer()
+        return
     if '--check' in argv:
         sys.exit(0 if check() else 1)
     if '--list' in argv:
