@@ -1,7 +1,7 @@
 # 한글 고수 (hangeul-gosu)
 
 [![selftest](https://github.com/yoorrard/hangeul-gosu/actions/workflows/selftest.yml/badge.svg)](https://github.com/yoorrard/hangeul-gosu/actions/workflows/selftest.yml)
-![version](https://img.shields.io/badge/version-3.8.0-1F3A5F)
+![version](https://img.shields.io/badge/version-3.9.0-1F3A5F)
 ![license](https://img.shields.io/badge/license-MIT-2E7D5B)
 ![HWPX](https://img.shields.io/badge/HWPX-%EA%B8%B0%EB%B3%B8%20%ED%98%95%EC%8B%9D-2F6DB5)
 ![한글 2018~2024 · 한컴독스](https://img.shields.io/badge/%ED%95%9C%EA%B8%80-2018~2024%20%C2%B7%20%ED%95%9C%EC%BB%B4%EB%8F%85%EC%8A%A4%20%EB%8C%80%EC%9D%91-1F7A6E)
@@ -88,7 +88,7 @@ curl -fsSL https://raw.githubusercontent.com/yoorrard/hangeul-gosu/main/install.
 irm https://raw.githubusercontent.com/yoorrard/hangeul-gosu/main/install.ps1 | iex
 ```
 
-설치가 끝나면 남은 준비로 쪽 채움 렌더러 명령을 알려 줍니다. 새 문서를 만들 맥·리눅스에서는 그 명령까지 한 번 실행해야 쪽을 재서 아래까지 채웁니다(렌더러를 이미 갖춘 곳은 '있음'으로 알리고 건너뜁니다). 설치한 곳에서 `python3 install.py --check`를 실행하면 파이썬, 꾸러미, 스킬 폴더, 쪽 채움 렌더러가 갖춰졌는지와 남은 할 일을 한 화면에 보여 줍니다. 윈도에서 파이썬이 없으면 한 줄 설치가 설치할지 묻습니다.
+설치가 끝나면 남은 준비로 쪽 채움 렌더러 명령을 알려 줍니다. 새 문서를 만들 곳(맥·리눅스·윈도)에서는 그 명령까지 한 번 실행해야 쪽을 재서 아래까지 채웁니다(렌더러를 이미 갖춘 곳은 '있음'으로 알리고 건너뜁니다). 설치한 곳에서 `python3 install.py --check`를 실행하면 파이썬, 꾸러미, 스킬 폴더, 쪽 채움 렌더러가 갖춰졌는지와 남은 할 일을 한 화면에 보여 줍니다. 윈도에서 파이썬이 없으면 한 줄 설치가 설치할지 묻습니다.
 
 설치한 뒤에는 이렇게 부탁합니다.
 
@@ -197,6 +197,7 @@ python3 tools/like.py 작년보고서.hwpx 내용.txt 올해보고서.hwpx      
 python3 tools/flowfit.py build.py out.hwpx                                 # 렌더러 없이 쪽 채우기(ChatGPT 등)
 
 bash tools/setup_renderer.sh                       # 쪽 채움에 쓰는 렌더러(rhwp)와 chromium 준비
+python tools/setup_renderer.py                     # 윈도에서 같은 준비(npm 없이)
 python3 tools/autofit.py samples/make_plan.py out/plan.hwpx --tails   # 쪽 채우기와 꼬리 줄 정리
 python3 tools/toc.py samples/make_plan.py out/plan.hwpx              # 차례 쪽 번호
 python3 tools/preview_pdf.py out/plan.hwpx out/미리보기.pdf          # 한글 없는 사람에게 보여 줄 미리 보기(제출용 아님)
@@ -296,7 +297,7 @@ samples/        견본 만드는 스크립트와 쪽 채움 상태
 
 ## 라이선스와 출처
 
-- 이 저장소: MIT([LICENSE](LICENSE)). Lucide 아이콘: ISC. 렌더러 rhwp(@rhwp/core): MIT, 저장소에 싣지 않고 `setup_renderer.sh`가 받습니다.
+- 이 저장소: MIT([LICENSE](LICENSE)). Lucide 아이콘: ISC. 렌더러 rhwp(@rhwp/core): MIT, 저장소에 싣지 않고 `setup_renderer.sh`(윈도는 `setup_renderer.py`)가 받습니다.
 - 의존 꾸러미: Pillow, lxml, resvg-py, qrcode, numpy, olefile, pypdf, xlrd, python-hwpx(Apache-2.0, HWP 양식 읽기). 글꼴 파일은 싣지 않습니다.
 - 색상 테마의 '2026 유행색' 계열은 팬톤·핀터레스트·페인트 회사들이 발표한 2025~2026년 색을 참고해 문서용으로 다시 고른 것입니다.
 

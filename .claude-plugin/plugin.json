@@ -1,7 +1,7 @@
 {
   "name": "hangeul-gosu",
   "description": "한글(HWPX) 보고서·계획서·공문·안내문·소식지·가정통신문을 만들고 점검하는 스킬(한글 표·도형으로 그린 도식과 그래프, 쪽 채움, 전달 전 점검)",
-  "version": "3.8.0",
+  "version": "3.9.0",
   "author": { "name": "yoorrard" },
   "homepage": "https://github.com/yoorrard/hangeul-gosu",
   "repository": "https://github.com/yoorrard/hangeul-gosu",

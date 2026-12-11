@@ -114,8 +114,17 @@ def renderer_state():
     return 'ok' if (has_r and has_pw) else 'none'
 
 
+def cmdline(parts):
+    """보여 줄 명령 한 줄. 윈도는 빈칸이 든 경로만 따옴표로 묶고 PowerShell에서 돌게 &를 붙인다."""
+    if os.name == 'nt':
+        return ('& ' + ' '.join(f'"{p}"' for p in parts)) if any(' ' in p for p in parts) else ' '.join(parts)
+    return ' '.join(shlex.quote(p) for p in parts)
+
+
 def setup_cmd():
-    """이 폴더에 렌더러를 준비하는 명령(어느 폴더에서 실행해도 되게 절대 경로)."""
+    """이 폴더에 렌더러를 준비하는 명령(어느 폴더에서 실행해도 되게 절대 경로). 윈도는 파이썬 판(setup_renderer.py)."""
+    if os.name == 'nt':
+        return cmdline([sys.executable, os.path.join(ROOT, 'tools', 'setup_renderer.py')])
     return 'bash ' + shlex.quote(os.path.join(ROOT, 'tools', 'setup_renderer.sh'))
 
 
@@ -125,11 +134,8 @@ def check_renderer():
     state = renderer_state()
     say('쪽 채움 렌더러: ' + {'cmd': '있음(GOSU_RENDER_CMD)', 'ok': '있음'}.get(state, '없음'))
     if state == 'none':
-        if os.name == 'nt':
-            say('  준비 스크립트는 맥·리눅스용입니다. 윈도에서는 쪽 높이를 어림해 만들고, 쪽 끝은 한글에서 확인합니다.')
-        else:
-            say('  맥·리눅스에 인터넷이 있으면 한 번 준비: ' + setup_cmd())
-            say('  준비할 수 없으면 쪽 높이를 어림해 만들고, 쪽 끝은 한글에서 확인합니다.')
+        say('  인터넷이 있으면 한 번 준비: ' + setup_cmd())
+        say('  준비할 수 없으면 쪽 높이를 어림해 만들고, 쪽 끝은 한글에서 확인합니다.')
 
 
 def check():
@@ -156,7 +162,7 @@ def check():
     state = renderer_state()
     say('쪽 채움 렌더러: ' + {'cmd': '있음(GOSU_RENDER_CMD)', 'ok': '있음'}.get(state, '없음(새 문서를 만들기 전에 한 번 준비)'))
     if state == 'none':
-        todo.append('새 문서의 쪽을 재서 아래까지 채우려면(맥·리눅스, 인터넷이 있는 곳): ' + setup_cmd())
+        todo.append('새 문서의 쪽을 재서 아래까지 채우려면(인터넷이 있는 곳): ' + setup_cmd())
     say('')
     if todo:
         say('할 일')
@@ -203,14 +209,15 @@ def main(argv):
     say('')
     if renderer_state() == 'none':
         say('스킬과 꾸러미를 설치했습니다. 남은 준비 한 가지: 쪽을 재서 아래까지 채우는 렌더러')
-        if os.name == 'nt':
-            say('  렌더러 준비(tools/setup_renderer.sh)는 맥·리눅스용입니다. 윈도에서는 쪽 높이를 어림해 만들고, 쪽 끝은 한글에서 확인합니다.')
-            say('  다른 쪽 그리기 명령이 있으면 GOSU_RENDER_CMD로 씁니다(refs/external-tools.md).')
+        again = [sys.executable, os.path.join(ROOT, 'install.py'), '--no-pip'] + [k for k in argv if k in ('--link',)] + (['--only', ','.join(only)] if only else [])
+        if os.name == 'nt':      # 윈도 PowerShell 5.1은 &&를 모르므로 두 줄로
+            say('  1) ' + setup_cmd())
+            say('  2) ' + cmdline(again))
+            say('  (새 문서를 만들기 전에 한 번. @rhwp/core와 크로미움을 받아 견본으로 확인하고, 스킬 폴더에 다시 넣어 렌더러까지 담습니다)')
         else:
-            again = [k for k in argv if k in ('--link',)] + (['--only', ','.join(only)] if only else [])
-            say('  ' + setup_cmd() + ' && ' + ' '.join(shlex.quote(x) for x in [sys.executable, os.path.join(ROOT, 'install.py'), '--no-pip'] + again))
+            say('  ' + setup_cmd() + ' && ' + cmdline(again))
             say('  (새 문서를 만들기 전에 한 번. @rhwp/core와 크로미움을 받고, 스킬 폴더에 다시 넣어 렌더러까지 담습니다)')
-            say('  셸이나 인터넷이 없는 곳에서는 쪽 높이를 어림해 만들고, 쪽 끝은 한글에서 확인합니다.')
+        say('  셸이나 인터넷이 없는 곳에서는 쪽 높이를 어림해 만들고, 쪽 끝은 한글에서 확인합니다.')
     else:
         say('스킬, 꾸러미, 쪽 채움 렌더러까지 준비했습니다.')
     say('')
