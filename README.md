@@ -88,7 +88,7 @@ curl -fsSL https://raw.githubusercontent.com/yoorrard/hangeul-gosu/main/install.
 irm https://raw.githubusercontent.com/yoorrard/hangeul-gosu/main/install.ps1 | iex
 ```
 
-설치한 곳에서 `python3 install.py --check`를 실행하면 파이썬, 꾸러미, 스킬 폴더, 쪽 채움 렌더러가 갖춰졌는지와 남은 할 일을 한 화면에 보여 줍니다. 윈도에서 파이썬이 없으면 한 줄 설치가 설치할지 묻습니다.
+설치가 끝나면 남은 준비로 쪽 채움 렌더러 명령을 알려 줍니다. 새 문서를 만들 맥·리눅스에서는 그 명령까지 한 번 실행해야 쪽을 재서 아래까지 채웁니다(렌더러를 이미 갖춘 곳은 '있음'으로 알리고 건너뜁니다). 설치한 곳에서 `python3 install.py --check`를 실행하면 파이썬, 꾸러미, 스킬 폴더, 쪽 채움 렌더러가 갖춰졌는지와 남은 할 일을 한 화면에 보여 줍니다. 윈도에서 파이썬이 없으면 한 줄 설치가 설치할지 묻습니다.
 
 설치한 뒤에는 이렇게 부탁합니다.
 

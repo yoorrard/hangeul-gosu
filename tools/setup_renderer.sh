@@ -5,6 +5,10 @@
 # 글꼴: 렌더러는 그 컴퓨터에 깔린 글꼴로 글자 너비를 잰다. 맑은 고딕이 없는 컴퓨터에서는 줄 나눔이 한글과 조금 다르게 나온다.
 #       함초롬돋움 woff가 있으면 tools/rhwp_www/hcrdotum-normal.woff로 넣는다(없어도 돈다).
 set -e
+if [ -n "$GOSU_RENDER_CMD" ]; then      # 다른 쪽 그리기 명령을 갖춘 곳(스킬을 넣어 둔 서비스 등): 크롬 렌더러를 겹쳐 받지 않는다
+  echo "GOSU_RENDER_CMD가 있어 준비하지 않습니다. 쪽 그림은 그 명령으로 그립니다(refs/external-tools.md)."
+  exit 0
+fi
 HERE="$(cd "$(dirname "$0")" && pwd)"
 TMP="$(mktemp -d)"
 echo "[1/3] @rhwp/core 내려받기"

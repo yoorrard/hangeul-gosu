@@ -15,7 +15,7 @@
 
 윈도·맥·리눅스 모두 같은 명령이다(윈도는 python 또는 py -3).
 """
-import os, sys, shutil, subprocess
+import os, sys, shutil, subprocess, shlex, importlib.util
 for _s in (sys.stdout, sys.stderr):      # 윈도 기본 코드 페이지(cp949)에서도 한글 출력이 깨지지 않게
     if hasattr(_s, 'reconfigure'): _s.reconfigure(encoding='utf-8', errors='replace')
 
@@ -98,6 +98,26 @@ PKGS = [('lxml', 'lxml'), ('PIL', 'Pillow'), ('resvg_py', 'resvg-py'), ('qrcode'
         ('pypdf', 'pypdf'), ('xlrd', 'xlrd')]
 
 
+def renderer_state():
+    """쪽 채움 렌더러: 'cmd'(GOSU_RENDER_CMD), 'ok'(rhwp + playwright), 'none'.
+    tools/render.py·check_all.py와 같은 자리를 본다: GOSU_RENDER_CMD, RHWP_WWW(없으면 tools/rhwp_www)의 rhwp.js.
+    스킬을 넣어 둔 서비스가 렌더러를 이렇게 갖춰 두었으면 '있음'으로 보아 다시 준비하라고 하지 않는다."""
+    if os.environ.get('GOSU_RENDER_CMD'):      # 다른 쪽 그리기 명령(refs/external-tools.md)
+        return 'cmd'
+    www = os.environ.get('RHWP_WWW') or os.path.join(ROOT, 'tools', 'rhwp_www')
+    has_r = os.path.exists(os.path.join(www, 'rhwp.js'))
+    try:
+        has_pw = importlib.util.find_spec('playwright') is not None
+    except Exception:
+        has_pw = False
+    return 'ok' if (has_r and has_pw) else 'none'
+
+
+def setup_cmd():
+    """이 폴더에 렌더러를 준비하는 명령(어느 폴더에서 실행해도 되게 절대 경로)."""
+    return 'bash ' + shlex.quote(os.path.join(ROOT, 'tools', 'setup_renderer.sh'))
+
+
 def check():
     """준비 점검: 무엇이 갖춰졌고 무엇을 하면 되는지 한 화면에 보인다."""
     import importlib
@@ -119,17 +139,10 @@ def check():
         say(f'스킬 폴더({who}): ' + ('있음' if os.path.lexists(p) else '없음'))
     if not any(os.path.lexists(p) for p, _ in TARGETS.values()):
         todo.append('python3 install.py  (스킬 폴더에 넣기)')
-    www = os.path.join(ROOT, 'tools', 'rhwp_www')
-    has_r = os.path.exists(os.path.join(www, 'rhwp.js'))
-    try:
-        importlib.import_module('playwright')
-        has_pw = True
-    except Exception:
-        has_pw = False
-    has_cmd = bool(os.environ.get('GOSU_RENDER_CMD'))      # 다른 쪽 그리기 명령(refs/external-tools.md)
-    say('쪽 채움 렌더러: ' + ('있음(GOSU_RENDER_CMD)' if has_cmd else '있음' if (has_r and has_pw) else '없음(없어도 문서는 만들어지고, 쪽 끝은 한글에서 확인)'))
-    if not (has_cmd or (has_r and has_pw)):
-        todo.append('쪽을 아래까지 자동으로 채우려면: bash tools/setup_renderer.sh')
+    state = renderer_state()
+    say('쪽 채움 렌더러: ' + {'cmd': '있음(GOSU_RENDER_CMD)', 'ok': '있음'}.get(state, '없음(새 문서를 만들기 전에 한 번 준비)'))
+    if state == 'none':
+        todo.append('새 문서의 쪽을 재서 아래까지 채우려면(맥·리눅스, 인터넷이 있는 곳): ' + setup_cmd())
     say('')
     if todo:
         say('할 일')
@@ -171,12 +184,24 @@ def main(argv):
     for k in keys:
         place(TARGETS[k][0], '--link' in argv)
     say('')
-    say('설치했습니다. 쓰는 AI에서 이렇게 부탁해 보세요.')
+    if renderer_state() == 'none':
+        say('스킬과 꾸러미를 설치했습니다. 남은 준비 한 가지: 쪽을 재서 아래까지 채우는 렌더러')
+        if os.name == 'nt':
+            say('  렌더러 준비(tools/setup_renderer.sh)는 맥·리눅스용입니다. 윈도에서는 쪽 높이를 어림해 만들고, 쪽 끝은 한글에서 확인합니다.')
+            say('  다른 쪽 그리기 명령이 있으면 GOSU_RENDER_CMD로 씁니다(refs/external-tools.md).')
+        else:
+            again = [k for k in argv if k in ('--link',)] + (['--only', ','.join(only)] if only else [])
+            say('  ' + setup_cmd() + ' && ' + ' '.join(shlex.quote(x) for x in [sys.executable, os.path.join(ROOT, 'install.py'), '--no-pip'] + again))
+            say('  (새 문서를 만들기 전에 한 번. @rhwp/core와 크로미움을 받고, 스킬 폴더에 다시 넣어 렌더러까지 담습니다)')
+            say('  셸이나 인터넷이 없는 곳에서는 쪽 높이를 어림해 만들고, 쪽 끝은 한글에서 확인합니다.')
+    else:
+        say('스킬, 꾸러미, 쪽 채움 렌더러까지 준비했습니다.')
+    say('')
+    say('쓰는 AI에서 이렇게 부탁해 보세요.')
     say('  "이 자료로 2027년 사업 계획서를 한글 파일로 만들어 줘"')
     say('  "행사 안내문 한 쪽으로, 참가 신청서 붙여서"')
     say('  "이 보고서 hwpx 점검해 줘"')
     say('Claude Code는 새 대화부터, Codex·Gemini CLI는 다시 실행하면 스킬 목록(/skills)에 보입니다.')
-    say('쪽을 아래까지 자동으로 채우려면 한 번만: bash tools/setup_renderer.sh (맥·리눅스, 크로미움을 받습니다)')
 
 
 if __name__ == '__main__':
