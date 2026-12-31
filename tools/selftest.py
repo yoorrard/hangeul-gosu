@@ -541,6 +541,23 @@ for name in ('worksheet_organizers', 'worksheet_routines', 'formative_passage', 
               and any(_txt(p).startswith('② 공기 중') for p in _ps), str(len(_rows)))
     if name == 'worksheet_routines':
         check('생각 틀 활동지: 틀 이름은 기능 이름(관찰·해석·질문, 전에는·이제는)', '관찰·해석·질문' in _all and '전에는·이제는' in _all)
+# 기안문 설계서: 항목 기호·붙임·끝 표시를 부품이 붙이고, 받지 않은 값은 ○로 남는다
+out = os.path.join(tmp, 'spec_official.hwpx')
+o, rc = run(T('build.py'), S('spec_official.json'), out, '--check')
+check('설계서 spec_official.json: 만들고 점검(고칠 것 0)', rc == 0 and '고칠 것 0' in o, o[-400:])
+o, _ = run(T('dumptext.py'), out)
+check('기안문: 1. 가. 1) 기호, 붙임 번호, 끝., 빈 결재 줄', all(x in o for x in ('1. 관련:', '가. 일시:', '1) 우리말', '붙임 1.', '문항 1부. 끝.', '교장 ○○○', '공개 구분')), o[-600:])
+o, _ = run(T('check_official.py'), out, '--letter')
+check('기안문: 공문 표기 점검에 걸리는 것 없음(결문 앞의 끝.을 알아봄)', '항목 기호 0 · 날짜 0 · 시간 0 · 금액·붙임·끝 0' in o, o[-400:])
+_ob = _Book('official', page_number=False); _ob.official_head('한글초등학교', '휴관 안내')
+_ob.official_body([['휴관일을 알려 드립니다.', ['휴관일: 2026. 10. 9.(금)', '까닭: 한글날']]]); _ob.official_end(sender='한글초등학교장')
+_ot = os.path.join(tmp, 'official_one.hwpx'); _ob.save(_ot); o, _ = run(T('dumptext.py'), _ot)
+check('기안문: 항목이 하나면 기호 없이 쓰고 아래가 1.부터', '\n휴관일을' in o and '\n1. 휴관일' in o and '한 글 초 등 학 교 장' in o, o)
+try:
+    _Book('official').official_body([['글', '아래']]); _bad = False
+except ValueError:
+    _bad = True
+check('기안문: 항목 꼴이 틀리면 까닭을 알림', _bad)
 o, rc = run(T('build.py'), '--parts')
 check('부품 목록에 학습지 부품', all(f'\n{n}(' in '\n' + o for n in ('sheet_head', 'goal', 'step_head', 'step_band', 'mini_head', 'tag_box', 'poem', 'rule_table',
                                                                      'write_area', 'question', 'self_check', 'key_title', 'answer_key',

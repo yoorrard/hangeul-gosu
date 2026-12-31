@@ -18,6 +18,7 @@ from blocks import Blocks
 from show import Show
 from school import School
 from thinking import Thinking
+from official import Official
 from art import Art, tint as _tint2, shade as _shade, deepen as _deepen, ink_on as _ink_on
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -222,7 +223,7 @@ class _Plate:
         return False
 
 
-class Book(Deco, Blocks, Show, School, Thinking):
+class Book(Deco, Blocks, Show, School, Thinking, Official):
     def __init__(self, preset='formal', template=None, running_head='', page_number=True, overrides=None, fit_state=None, tight_state=None, toc_state=None,
                  images='images', art_dir=None, theme=None, tabs=None, fonts=None, margins=None):
         """margins: 쪽 여백 (위, 아래, 왼쪽, 오른쪽) mm. 종이 끝에서 본문까지 거리(머리말·꼬리말 자리 포함). 기본은 (20, 20, 15, 15).

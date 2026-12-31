@@ -71,7 +71,8 @@ if LETTER:
             n4 += 1; print(f'  {m.group(0)} → 한글 금액을 괄호로 함께 적는다: 금113,560원(금일십일만삼천오백육십원)')
         if re.match(r'\s*(첨부|별첨)\s*[:：]?', l):
             n4 += 1; print(f'  {l.strip()[:30]} → \'붙임\'으로 적고 두 칸 띄운 뒤 이름과 수량을 적는다(붙임  계획서 1부.)')
+    k = next((i for i, l in enumerate(lines) if re.match(r'\s*시행\s', l) and '접수' in l), None)      # 결문이 있는 기안문: '끝.'은 결문 앞에 있다
     last = lines[-1].strip() if lines else ''
-    if not re.search(r'끝\.$', last):
+    if not re.search(r'끝\.$', last) and not (k and any(re.search(r'끝\.$', l.strip()) for l in lines[:k])):
         n4 += 1; print(f'  본문(또는 붙임)의 끝에 두 칸 띄우고 \'끝.\'을 적는다 | 마지막 줄: {last[-30:]}')
 print(f'\n항목 기호 {n1} · 날짜 {n2} · 시간 {n3}' + (f' · 금액·붙임·끝 {n4}' if LETTER else ''))
