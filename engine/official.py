@@ -31,9 +31,9 @@ class Official:
         if self._cur_page is None and self._n_added == 0:
             self.page(1)      # 쪽 채움이 결문을 쪽 아래로 밀 수 있게
         org = str(org).strip()
-        self._official_org = org
         wide = ' '.join(org) if ' ' not in org and '{' not in org and len(org) <= 9 else org      # 짧은 기관명은 글자 사이를 띄운다
         self._op(wide, size=22.0, align='CENTER', font=self.F['display'], nxt=7.0, line=130)
+        self._official_to = str(to)
         self._op('수신  ' + str(to))
         self._op('(경유)' + ('  ' + str(via) if via else ''))
         self._op('제목  ' + str(title))
@@ -100,17 +100,21 @@ class Official:
             n = f'{i + 1}. ' if len(attach) > 1 else ''
             self._op(('붙임⇥' if i == 0 else '⇥') + n + a + (fin if i == len(attach) - 1 else ''), left=lab, indent=-lab, tab=1, prev=4.0 if i == 0 else 0.0)
 
-    def official_end(self, approval=('기안자', '결재자'), sender='', coop='', number='', received='', zip_code='', address='', homepage='', phone='', fax='', email='', disclosure=''):
+    def official_end(self, approval=('기안자', '결재자'), sender='', coop='', number='', received='', zip_code='', address='', homepage='', phone='', fax='', email='', disclosure='', recipients=()):
         """기안문 결문: 발신 명의, 굵은 회색 선, 결재 줄, 협조자, 시행·접수, 주소·연락처, 공개 구분. 쪽 아래로 민다(표가 아니라 줄 글).
         approval: 기안자부터 결재권자까지 ['교사', ['교감', '홍길동']]. 이름이 없으면 빨간 ○○○. sender: 발신 명의('한글초등학교장'). 내부결재 문서는 비운다.
-        number: 시행 문서 번호와 날짜('교무부-1234(2026. 10. 2.)'). disclosure: '대국민공개', '부분공개(6호)', '비공개'. 받지 않은 값은 비워 두면 빨간 ○로 남는다."""
-        org = getattr(self, '_official_org', '')
+        recipients: 받는 곳이 여럿이라 수신을 '수신자 참조'로 적었을 때 발신 명의 아래 '수신자' 줄에 적을 이름들(['가람초등학교장', '나래초등학교장']).
+        number: 처리과명-일련번호와 시행일('교무부-1234(2026. 10. 2.)'). disclosure: '대국민공개', '부분공개(6호)', '비공개'. 받지 않은 값은 비워 두면 빨간 ○로 남는다."""
         if sender:
             self.gap(12.0)
             s = str(sender).strip()
             self._op(' '.join(s) if ' ' not in s and '{' not in s and len(s) <= 11 else s, size=20.0, align='CENTER', font=self.F['display'], line=130, keep_next=True)
+        rcv = [recipients] if isinstance(recipients, str) else list(recipients or [])
+        if rcv or '수신자 참조' in getattr(self, '_official_to', ''):
+            lab = self.Z['body'] * 0.3528 * 4.0      # '수신자' + 두 칸
+            self._op('수신자⇥' + (', '.join(str(r) for r in rcv) or _RED('○○○')), left=lab, indent=-lab, tab=1, prev=4.0, keep_next=True)
         page_h = 297.0 - sum((self.margins or (20, 20))[:2])
-        if getattr(self, '_official_h', 0.0) + 55.0 + 40.0 + (22.0 if sender else 0.0) > page_h * 1.05:
+        if getattr(self, '_official_h', 0.0) + 55.0 + 40.0 + (22.0 if sender else 0.0) + (10.0 if rcv else 0.0) > page_h * 1.05:
             self.marks.clear()      # 한 쪽에 들지 않는다: 글자·줄 간격이 그대로라 쪽 채움이 줄일 것이 없으므로 결문은 본문 바로 아래에 둔다
         self.flex(35.0, base=8.0)      # 무게가 커서 쪽 채움 한 번에 쪽 아래까지 밀린다
         self._orule(w=1.5, color='#A6A6A6', nxt=1.2)
@@ -123,6 +127,6 @@ class Official:
         P = lambda t, last=False: self._op(t, size=10.0, line=150, keep_next=not last)
         P('        '.join(who(x) for x in approval))
         P('협조자' + ('  ' + str(coop) if coop else ''))
-        P('시행  ' + (str(number) if number else (org + '-' if org else '') + _RED('○○○○') + '(' + _RED('○○○○. ○○. ○○.') + ')') + '        접수' + ('  ' + str(received) if received else ''))
+        P('시행  ' + (str(number) if number else _RED('처리과명-○○○○') + '(' + _RED('○○○○. ○○. ○○.') + ')') + '        접수' + ('  ' + str(received) if received else ''))
         P('우 ' + val(zip_code, '○○○○○') + '  ' + val(address, '도로명 주소') + '  / ' + val(homepage, '누리집 주소'))
         P('전화 ' + val(phone, '○○○-○○○-○○○○') + '  전송 ' + val(fax, '○○○-○○○-○○○○') + '  / ' + val(email, '전자우편 주소') + '  / ' + val(disclosure, '공개 구분'), last=True)

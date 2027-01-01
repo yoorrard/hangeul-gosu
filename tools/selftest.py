@@ -553,6 +553,9 @@ _ob = _Book('official', page_number=False); _ob.official_head('한글초등학�
 _ob.official_body([['휴관일을 알려 드립니다.', ['휴관일: 2026. 10. 9.(금)', '까닭: 한글날']]]); _ob.official_end(sender='한글초등학교장')
 _ot = os.path.join(tmp, 'official_one.hwpx'); _ob.save(_ot); o, _ = run(T('dumptext.py'), _ot)
 check('기안문: 항목이 하나면 기호 없이 쓰고 아래가 1.부터', '\n휴관일을' in o and '\n1. 휴관일' in o and '한 글 초 등 학 교 장' in o, o)
+_ob = _Book('official', page_number=False); _ob.official_head('한글초등학교', '휴관 안내', to='수신자 참조'); _ob.official_body(['휴관일을 알려 드립니다.'])
+_ob.official_end(sender='한글초등학교장', recipients=['가람초등학교장', '나래초등학교장']); _ot = os.path.join(tmp, 'official_many.hwpx'); _ob.save(_ot); o, _ = run(T('dumptext.py'), _ot)
+check('기안문: 수신자 참조면 발신 명의 아래에 수신자 줄, 문서 번호는 처리과명 자리', '수신자 가람초등학교장, 나래초등학교장' in ' '.join(o.split()) and '처리과명-○○○○' in o, o)
 try:
     _Book('official').official_body([['글', '아래']]); _bad = False
 except ValueError:

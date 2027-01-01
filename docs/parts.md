@@ -202,8 +202,8 @@
   두문: 기관명, 수신, (경유), 제목, 가는 선. to: 받는 기관의 장(처리할 보조 기관).
 - `official_body(items, attach=(), end=True)`  
   본문. items = ['관련: …', ['다음과 같이 운영하고자 합니다.', ['일시: …', '장소: …']], {'table': {'header': […], 'rows': [[…]]}}]. 1. → 가. → 1) → 가) 기호, '붙임', '끝.'은 부품이 붙인다(손으로 적지 않는다). 항목이 하나뿐이면 기호가 없다.
-- `official_end(approval=('기안자', '결재자'), sender='', coop='', number='', received='', zip_code='', address='', homepage='', phone='', fax='', email='', disclosure='')`  
-  결문: 발신 명의(sender, 내부결재면 비움), 굵은 회색 선, 결재 줄(['교사', ['교감', '홍길동']]), 협조자, 시행·접수, 주소·연락처, 공개 구분. 한 쪽 문서는 쪽 채움이 쪽 아래로 민다.
+- `official_end(approval=('기안자', '결재자'), sender='', coop='', number='', received='', zip_code='', address='', homepage='', phone='', fax='', email='', disclosure='', recipients=())`  
+  결문: 발신 명의(sender, 내부결재면 비움), 수신자 줄(recipients: 수신이 '수신자 참조'일 때 받는 곳 이름들), 굵은 회색 선, 결재 줄(['교사', ['교감', '홍길동']]), 협조자, 시행·접수, 주소·연락처, 공개 구분. 한 쪽 문서는 쪽 채움이 쪽 아래로 민다.
 
 ## 학습지(활동지·형성평가지, engine/school.py)
 
