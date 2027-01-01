@@ -194,6 +194,17 @@
 - `spot_text(art, title, text, side='right', w=34.0, bullets=None, size=None)`  
   삽화와 글을 나란히. art: ('spot', 아이콘 이름) | ('scene', 장면 이름) | 그림 파일 | 그림 자리 이름.
 
+## 기안문(공문, engine/official.py)
+
+`Book(preset='official')`(여백 위 30·아래 15·왼쪽 20·오른쪽 15mm, 휴먼명조 13pt, 검정)과 함께 쓴다. 두문 → 본문 → 결문 차례로 셋을 부른다. 설계서 견본은 `samples/spec_official.json`. 받지 않은 값(결재자 이름, 문서 번호, 주소, 공개 구분)은 빨간 ○로 남는다.
+
+- `official_head(org, title, to='내부결재', via='')`  
+  두문: 기관명, 수신, (경유), 제목, 가는 선. to: 받는 기관의 장(처리할 보조 기관).
+- `official_body(items, attach=(), end=True)`  
+  본문. items = ['관련: …', ['다음과 같이 운영하고자 합니다.', ['일시: …', '장소: …']], {'table': {'header': […], 'rows': [[…]]}}]. 1. → 가. → 1) → 가) 기호, '붙임', '끝.'은 부품이 붙인다(손으로 적지 않는다). 항목이 하나뿐이면 기호가 없다.
+- `official_end(approval=('기안자', '결재자'), sender='', coop='', number='', received='', zip_code='', address='', homepage='', phone='', fax='', email='', disclosure='', recipients=())`  
+  결문: 발신 명의(sender, 내부결재면 비움), 수신자 줄(recipients: 수신이 '수신자 참조'일 때 받는 곳 이름들), 굵은 회색 선, 결재 줄(['교사', ['교감', '홍길동']]), 협조자, 시행·접수, 주소·연락처, 공개 구분. 한 쪽 문서는 쪽 채움이 쪽 아래로 민다.
+
 ## 학습지(활동지·형성평가지, engine/school.py)
 
 `Book(preset='school')`과 함께 쓴다(한컴 윤고딕, 남색·파랑, 여백 위아래 9mm·좌우 12mm, 쪽 번호는 숫자만). 견본은 `samples/make_worksheet.py`, `make_formative.py`, 설계서는 `samples/spec_worksheet.json`(시 활동지), `spec_worksheet_organizers.json`(사고 도식), `spec_worksheet_routines.json`(생각 틀), `spec_formative.json`(과학 형성평가), `spec_formative_passage.json`(긴 지문 국어 형성평가).

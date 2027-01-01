@@ -1,0 +1,17 @@
+{
+ "extends": "plain",
+ "name": "official",
+ "설명": "기안문(공문)형: 휴먼명조 13pt, 검정, 여백 위 30·아래 15·왼쪽 20·오른쪽 15mm. 부품 official_head·official_body·official_end와 함께 쓴다.",
+ "margins": [30, 15, 20, 15],
+ "font": {
+  "body": "휴먼명조",
+  "head": "휴먼명조",
+  "display": "HY헤드라인M",
+  "num": "휴먼명조",
+  "table": "휴먼명조"
+ },
+ "size": {
+  "body": 13.0,
+  "table": 11.0
+ }
+}

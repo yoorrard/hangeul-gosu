@@ -43,7 +43,7 @@ python3 tools/build.py --parts                         # 부품과 인자(docs/p
 
 | 열쇠 | 뜻 |
 |---|---|
-| `preset` | `formal`(계획서·공문서), `refined`(보고서), `casual`(가정통신문·소식지·행사 안내), `plain`(꾸밈 없이), `report-box`·`report-band`(표지 없는 개조식 보고서, 아래 '개조식 보고서'), `school`(활동지·형성평가지) |
+| `preset` | `formal`(계획서·공문서), `refined`(보고서), `casual`(가정통신문·소식지·행사 안내), `plain`(꾸밈 없이), `report-box`·`report-band`(표지 없는 개조식 보고서, 아래 '개조식 보고서'), `school`(활동지·형성평가지), `official`(기안문·공문) |
 | `running_head` | 쪽 위 머리말 |
 | `page_number` | 쪽 번호(기본 true) |
 | `images` | 그림 자리 폴더. 설계서 파일 기준 상대 경로 |
@@ -144,6 +144,14 @@ python3 tools/build.py spec.json out.hwpx --fit --check --json-result out.result
 cover → toc → page 1: chapter Ⅰ(evidence, para, table, callout, outline) → page 2: chapter Ⅱ(outline, acronym, table, compare)
 → page 3: chapter Ⅲ(table corner/unit, likert, swot) → page 4~5: chapter Ⅳ(system, keyvalue, flow, timeline, org, table)
 → page 6~7: chapter Ⅴ(task, outline, table, cycle, steps, gantt) → page 8: chapter Ⅵ·Ⅶ(table, icon_cards, table total, references)
+```
+
+기안문(공문)은 `"preset": "official"`, `"kind": "letter"`, `"page_number": false`로 짠다(견본 `samples/spec_official.json`).
+
+```json
+["official_head", "한글초등학교", "2026학년도 한글날 기념 행사 운영 계획", {"to": "내부결재"}],
+["official_body", ["관련: 교무부-[[○○]](2026. [[○○]]. [[○○]].)", ["다음과 같이 운영하고자 합니다.", ["일시: 2026. 10. 8.(목) 09:00~12:00", "장소: 본교 강당"]]], {"attach": ["운영 계획서 1부."]}],
+["official_end", {"approval": ["교사", "교감", "교장"]}]
 ```
 
 활동지(학습지)와 형성평가지는 `"preset": "school"`로 짠다(견본 `samples/spec_worksheet.json`·`spec_worksheet_organizers.json`·`spec_worksheet_routines.json`, `spec_formative.json`·`spec_formative_passage.json`, 부품은 [`docs/parts.md`](parts.md) '학습지'와 '쓰는 표·생각 틀·사고 도식').
